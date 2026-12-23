@@ -1,0 +1,1595 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SUMBER ENERGI DAN MANFAATNYA — IPA Kelas IV SD • 3D Energy Lab</title>
+  <!-- Google Fonts: Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Three.js for 3D Interactive Exploration -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['"Plus Jakarta Sans"', 'sans-serif'] },
+          colors: {
+            energy: '#256A9A',
+            navy: '#183A52',
+            skysoft: '#A9D5E8',
+            cream: '#F7F6EF',
+            earth: '#8B735E',
+            solar: '#E6BD62',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    :root {
+      --energy-blue: #256A9A;
+      --deep-navy: #183A52;
+      --sky-blue: #A9D5E8;
+      --soft-cream: #F7F6EF;
+      --natural-white: #FFFFFF;
+      --earth-brown: #8B735E;
+      --solar-yellow: #E6BD62;
+    }
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: var(--soft-cream);
+      color: var(--deep-navy);
+      overflow-x: hidden;
+    }
+    /* Focus Mode hides sidebar & extra decorations */
+    body.focus-mode #sidebar { transform: translateX(-100%) !important; }
+    body.focus-mode #main-wrapper { margin-left: 0 !important; }
+    body.focus-mode .decorative-el { opacity: 0.12 !important; pointer-events: none; }
+
+    /* Animations */
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-8px); }
+    }
+    @keyframes driftRight {
+      0% { transform: translateX(-80px); }
+      100% { transform: translateX(480px); }
+    }
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    @keyframes pulseGlow {
+      0%, 100% { opacity: 0.7; transform: scale(1); }
+      50% { opacity: 1; transform: scale(1.06); }
+    }
+    @keyframes waterFlow {
+      0% { stroke-dashoffset: 0; }
+      100% { stroke-dashoffset: -40; }
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in { animation: fadeIn 0.3s ease-out forwards; }
+    .animate-spin-slow { animation: spinSlow 9s linear infinite; }
+    .animate-pulse-glow { animation: pulseGlow 4s ease-in-out infinite; }
+    .cloud-drift { animation: driftRight 34s linear infinite; }
+    .cloud-drift-slow { animation: driftRight 48s linear infinite; animation-delay: -18s; }
+    .water-dash { stroke-dasharray: 12 8; animation: waterFlow 1.8s linear infinite; }
+
+    /* Subtle cream dot texture */
+    .bg-cream-pattern {
+      background-color: #F7F6EF;
+      background-image: radial-gradient(rgba(37, 106, 154, 0.06) 1.2px, transparent 1.2px);
+      background-size: 22px 22px;
+    }
+    .card-hover { transition: transform 0.22s ease, box-shadow 0.22s ease; }
+    .card-hover:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 12px 26px -10px rgba(24, 58, 82, 0.14);
+    }
+    /* Sidebar Nav Item */
+    .side-btn {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      width: 100%;
+      padding: 0.68rem 0.9rem;
+      border-radius: 0.85rem;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #183A52;
+      transition: all 0.2s ease;
+      text-align: left;
+    }
+    .side-btn:hover { background-color: #F7F6EF; }
+    .side-btn.active {
+      background-color: #183A52;
+      color: #FFFFFF;
+      box-shadow: 0 6px 14px rgba(24, 58, 82, 0.2);
+    }
+    .side-btn.active .side-icon { color: #E6BD62; }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: #F7F6EF; }
+    ::-webkit-scrollbar-thumb { background: #A9D5E8; border-radius: 99px; }
+    ::-webkit-scrollbar-thumb:hover { background: #256A9A; }
+
+    @media print {
+      #sidebar, header, .no-print { display: none !important; }
+      #main-wrapper { margin-left: 0 !important; }
+      body { background: #fff !important; }
+    }
+  </style>
+</head>
+<body class="bg-cream-pattern min-h-screen text-navy">
+
+  <!-- Confetti Canvas -->
+  <canvas id="confetti-canvas" class="fixed inset-0 pointer-events-none z-50 hidden"></canvas>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden bg-navy text-white px-5 py-3 rounded-2xl shadow-xl border border-skysoft/30 flex items-center gap-3 text-xs sm:text-sm font-semibold animate-fade-in">
+    <span id="toast-icon">✨</span>
+    <span id="toast-msg">Notifikasi</span>
+  </div>
+
+  <!-- Mobile Sidebar Backdrop -->
+  <div id="sidebar-backdrop" onclick="toggleMobileSidebar()" class="fixed inset-0 bg-navy/40 backdrop-blur-[2px] z-40 hidden lg:hidden"></div>
+
+  <!-- ==================== FIXED LEFT SIDEBAR (260px) ==================== -->
+  <aside id="sidebar" class="fixed top-0 left-0 z-50 h-screen w-[260px] bg-white border-r border-skysoft/45 flex flex-col transition-transform duration-300 -translate-x-full lg:translate-x-0 shadow-sm no-print">
+    <!-- Brand Header -->
+    <div class="px-5 h-16 flex items-center gap-3 border-b border-skysoft/30 shrink-0">
+      <div class="w-10 h-10 rounded-full bg-white border border-skysoft/40 flex items-center justify-center shadow-sm shrink-0 p-1">
+        <img src="logo-undiksha.png" alt="Logo Undiksha" class="w-full h-full object-contain" />
+      </div>
+      <div class="min-w-0">
+        <p class="font-extrabold text-sm text-navy leading-tight tracking-tight truncate">SUMBER ENERGI</p>
+        <p class="text-[10px] font-semibold text-energy leading-tight truncate">IPA Kelas IV SD • 3D Energy Lab</p>
+      </div>
+      <button onclick="toggleMobileSidebar()" class="lg:hidden ml-auto p-1.5 rounded-lg hover:bg-cream text-navy">✕</button>
+    </div>
+
+    <!-- Scrollable Sidebar Content -->
+    <div class="flex-1 overflow-y-auto px-4 py-4 space-y-5">
+      <!-- Institution Badge Card -->
+      <div class="flex items-center gap-3 p-3 rounded-2xl bg-cream border border-skysoft/50">
+        <div class="w-9 h-9 rounded-full bg-white border border-skysoft/50 flex items-center justify-center shrink-0 shadow-sm p-1">
+          <img src="logo-undiksha.png" alt="Logo Undiksha" class="w-full h-full object-contain" />
+        </div>
+        <div class="min-w-0">
+          <p class="text-xs font-extrabold text-navy leading-tight">Undiksha</p>
+          <p class="text-[11px] font-medium text-navy/60 leading-tight">Dashboard Belajar</p>
+        </div>
+      </div>
+
+      <!-- MENU UTAMA -->
+      <div>
+        <p class="px-3 mb-2 text-[10px] font-extrabold uppercase tracking-wider text-navy/45">Menu Utama</p>
+        <nav class="space-y-1">
+          <button data-section="beranda" onclick="navigate('beranda')" class="side-btn active">
+            <span class="side-icon text-base">🏠</span><span>Beranda</span>
+          </button>
+          <button data-section="dashboard" onclick="navigate('dashboard')" class="side-btn">
+            <span class="side-icon text-base">🗺️</span><span>Dashboard & Peta</span>
+          </button>
+          <button data-section="materi" onclick="navigate('materi')" class="side-btn">
+            <span class="side-icon text-base">📖</span><span>9 Modul Materi</span>
+          </button>
+          <button data-section="eksplorasi" onclick="navigate('eksplorasi')" class="side-btn">
+            <span class="side-icon text-base">🧊</span><span>Eksplorasi Energi 3D</span>
+          </button>
+          <button data-section="game" onclick="navigate('game')" class="side-btn">
+            <span class="side-icon text-base">🎮</span><span>6 Game Edukasi</span>
+          </button>
+          <button data-section="kuis" onclick="navigate('kuis')" class="side-btn">
+            <span class="side-icon text-base">📝</span><span>Kuis & Evaluasi (20)</span>
+          </button>
+        </nav>
+      </div>
+
+      <!-- SUMBER & CATATAN -->
+      <div class="pt-3 border-t border-skysoft/35">
+        <p class="px-3 mb-2 text-[10px] font-extrabold uppercase tracking-wider text-navy/45">Sumber & Catatan</p>
+        <nav class="space-y-1">
+          <button data-section="glosarium" onclick="navigate('glosarium')" class="side-btn">
+            <span class="side-icon text-base">🔤</span><span>Glosarium & Galeri</span>
+          </button>
+          <button data-section="profil" onclick="navigate('profil')" class="side-btn">
+            <span class="side-icon text-base">👤</span><span>Catatan, Refleksi & Profil</span>
+          </button>
+          <button data-section="lkpd" onclick="navigate('lkpd')" class="side-btn">
+            <span class="side-icon text-base">📋</span><span>LKPD & Observasi</span>
+          </button>
+        </nav>
+      </div>
+    </div>
+
+    <!-- Student Mini Info Footer -->
+    <div class="p-4 border-t border-skysoft/30 bg-cream/50 text-[11px] text-navy/70">
+      <p class="font-bold text-navy truncate" id="sidebar-student-name">Siswa Kelas IV</p>
+      <p class="truncate" id="sidebar-student-class">IPA • Sumber Energi</p>
+    </div>
+  </aside>
+
+  <!-- ==================== MAIN WRAPPER ==================== -->
+  <div id="main-wrapper" class="lg:ml-[260px] min-h-screen flex flex-col transition-all duration-300">
+
+    <!-- STICKY TOP HEADER -->
+    <header class="sticky top-0 z-30 h-16 bg-white/95 backdrop-blur-md border-b border-skysoft/45 px-4 sm:px-6 flex items-center justify-between gap-3 no-print">
+      <!-- Left: Mobile Menu Button + Compact Brand -->
+      <div class="flex items-center gap-2.5 shrink-0">
+        <button onclick="toggleMobileSidebar()" class="lg:hidden p-2 rounded-xl bg-cream hover:bg-skysoft/40 text-navy border border-skysoft/50" aria-label="Menu">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"></path>
+          </svg>
+        </button>
+        <div class="lg:hidden">
+          <p class="font-extrabold text-xs text-navy leading-tight">SUMBER ENERGI</p>
+          <p class="text-[10px] text-energy font-semibold leading-tight">3D Energy Lab</p>
+        </div>
+      </div>
+
+      <!-- Center: Rounded Search Bar with Live Dropdown -->
+      <div class="relative flex-1 max-w-lg">
+        <div class="relative">
+          <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-navy/45 text-xs">🔍</span>
+          <input id="global-search" type="text" oninput="handleGlobalSearch(this.value)" onfocus="handleGlobalSearch(this.value)" placeholder="Cari materi, sumber energi, istilah..." class="w-full rounded-full bg-cream border border-skysoft/60 pl-9 pr-4 py-2 text-xs sm:text-sm text-navy placeholder:text-navy/45 focus:outline-none focus:ring-2 focus:ring-energy/50 focus:bg-white transition" />
+        </div>
+        <div id="global-search-results" class="hidden absolute top-full mt-2 left-0 right-0 bg-white rounded-2xl border border-skysoft/60 shadow-xl max-h-72 overflow-y-auto z-50 p-2"></div>
+      </div>
+
+      <!-- Right: Progress Pill, Audio Toggle, Fokus Button -->
+      <div class="flex items-center gap-2 shrink-0">
+        <!-- Progress Pill -->
+        <button onclick="navigate('dashboard')" title="Lihat Progres Belajar" class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-cream border border-skysoft/60">
+          <div class="w-16 h-2 rounded-full bg-skysoft/40 overflow-hidden">
+            <div id="header-progress-bar" class="h-full bg-energy rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+          <span id="header-progress-pct" class="text-xs font-extrabold text-navy">0%</span>
+        </button>
+
+        <!-- Audio ON/OFF -->
+        <button onclick="toggleAudio()" class="px-3 py-1.5 rounded-full bg-cream hover:bg-skysoft/40 border border-skysoft/60 text-xs font-bold text-navy flex items-center gap-1.5 transition">
+          <span id="audio-icon">🔊</span>
+          <span id="audio-label" class="hidden md:inline">Audio ON</span>
+        </button>
+
+        <!-- Fokus Mode -->
+        <button onclick="toggleFocusMode()" id="focus-btn" class="px-3 py-1.5 rounded-full bg-cream hover:bg-skysoft/40 border border-skysoft/60 text-xs font-bold text-navy flex items-center gap-1.5 transition">
+          <span>🎯</span>
+          <span class="hidden md:inline">Fokus</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- ==================== PAGE CONTENT ==================== -->
+    <main class="flex-1 p-4 sm:p-6 lg:p-8 max-w-6xl w-full mx-auto">
+
+      <!-- 1. BERANDA -->
+      <section id="sec-beranda" class="page-section space-y-8 animate-fade-in">
+        <!-- Hero Card matching Screenshot 195.jpg -->
+        <div class="relative rounded-[28px] overflow-hidden bg-gradient-to-br from-[#132F44] via-[#183A52] to-[#256A9A] text-white shadow-xl border border-navy/10 min-h-[370px] flex items-center">
+          <!-- Layered Animated SVG Background -->
+          <div class="decorative-el absolute inset-0 pointer-events-none overflow-hidden">
+            <!-- Soft glowing sun -->
+            <div class="animate-pulse-glow absolute -top-10 right-16 w-48 h-48 rounded-full bg-solar/25 blur-2xl"></div>
+            <svg viewBox="0 0 900 420" preserveAspectRatio="xMidYMax slice" class="w-full h-full opacity-95">
+              <!-- Clouds -->
+              <g class="cloud-drift" opacity="0.16" fill="#FFFFFF">
+                <path d="M40 90h90c14 0 24-10 24-22 0-11-9-20-20-21-5-11-16-18-29-18-12 0-23 6-29 16-11 0-20 8-22 18-10 1-18 9-18 19 0 4 2 8 4 8z"/>
+              </g>
+              <g class="cloud-drift-slow" opacity="0.12" fill="#FFFFFF">
+                <path d="M120 140h110c14 0 24-10 24-22 0-11-9-20-20-21-6-12-18-20-32-20-13 0-25 7-31 18-12 0-22 8-24 19-10 2-17 10-17 20 0 3 4 6 10 6z"/>
+              </g>
+              <!-- Glowing Sun disk -->
+              <circle cx="775" cy="88" r="34" fill="#E6BD62" opacity="0.9"/>
+              <circle cx="775" cy="88" r="50" fill="#E6BD62" opacity="0.2"/>
+              <!-- Back Hills -->
+              <path d="M0 320 Q220 220 460 285 T900 245 L900 420 L0 420 Z" fill="#1F4D6B" opacity="0.7"/>
+              <!-- Flowing River -->
+              <path d="M620 278 Q585 325 635 360 T595 420 L650 420 Q685 365 650 328 Q630 302 638 278 Z" fill="#256A9A"/>
+              <path d="M628 282 Q602 325 642 360 T615 418" stroke="#A9D5E8" stroke-width="2.5" fill="none" class="water-dash"/>
+              <!-- Wind Turbine -->
+              <g transform="translate(595,180)">
+                <rect x="-3" y="0" width="6" height="125" rx="3" fill="#E2EDF3"/>
+                <g class="animate-spin-slow" style="transform-origin:0px 0px;">
+                  <path d="M0 0 L-4 -52 Q0 -58 4 -52 Z" fill="#FFFFFF"/>
+                  <path d="M0 0 L45 26 Q49 33 41 34 Z" fill="#FFFFFF"/>
+                  <path d="M0 0 L-45 26 Q-49 33 -41 34 Z" fill="#FFFFFF"/>
+                  <circle r="5" fill="#E6BD62"/>
+                </g>
+              </g>
+              <!-- Solar House -->
+              <g transform="translate(705,235)">
+                <rect x="0" y="34" width="108" height="66" rx="4" fill="#F7F6EF" opacity="0.95"/>
+                <polygon points="-12,36 54,-6 120,36" fill="#8B735E"/>
+                <polygon points="28,12 72,12 86,28 18,28" fill="#183A52" stroke="#A9D5E8" stroke-width="1.5"/>
+                <rect x="44" y="60" width="22" height="40" rx="2" fill="#8B735E"/>
+                <rect x="14" y="50" width="18" height="18" rx="2" fill="#E6BD62"/>
+                <rect x="76" y="50" width="18" height="18" rx="2" fill="#E6BD62"/>
+              </g>
+              <!-- Trees -->
+              <g transform="translate(845,250)">
+                <rect x="-4" y="25" width="8" height="35" fill="#6F5642"/>
+                <circle cx="0" cy="14" r="22" fill="#2A6E57"/>
+              </g>
+              <g transform="translate(525,270)">
+                <rect x="-3" y="20" width="6" height="28" fill="#6F5642"/>
+                <circle cx="0" cy="10" r="17" fill="#327A61"/>
+              </g>
+              <!-- Foreground Ground -->
+              <path d="M0 365 Q300 325 600 365 T900 350 L900 420 L0 420 Z" fill="#0F2A3C" opacity="0.85"/>
+              <!-- Light particles -->
+              <circle cx="510" cy="140" r="2.5" fill="#E6BD62" opacity="0.8"/>
+              <circle cx="670" cy="120" r="2" fill="#A9D5E8" opacity="0.9"/>
+              <circle cx="790" cy="175" r="2.5" fill="#E6BD62" opacity="0.7"/>
+            </svg>
+          </div>
+
+          <!-- Hero Text Content -->
+          <div class="relative z-10 p-7 sm:p-11 lg:p-14 max-w-2xl">
+            <span class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur border border-white/20 text-[11px] font-extrabold tracking-wider text-solar uppercase mb-5">
+              PREMIUM 3D ENERGY LEARNING
+            </span>
+            <h1 class="text-3xl sm:text-4xl lg:text-[2.85rem] font-extrabold leading-[1.12] tracking-tight mb-4">
+              AYO MENGENAL <span class="text-solar">SUMBER ENERGI DAN MANFAATNYA!</span>
+            </h1>
+            <p class="text-sm sm:text-base text-white/85 leading-relaxed mb-7 max-w-xl">
+              Temukan berbagai sumber energi di sekitar kita. Pelajari manfaatnya, kenali energi yang dapat diperbarui dan tidak dapat diperbarui, serta temukan cara menggunakan energi secara bijak.
+            </p>
+            <div class="flex flex-wrap gap-3 mb-7">
+              <button onclick="navigate('eksplorasi')" class="px-6 py-3 rounded-xl bg-solar hover:bg-amber-400 text-navy font-extrabold text-sm shadow-lg transition flex items-center gap-2">
+                <span>🧭</span> Mulai Petualangan
+              </button>
+              <button onclick="navigate('materi')" class="px-6 py-3 rounded-xl bg-white/15 hover:bg-white/25 backdrop-blur border border-white/30 text-white font-bold text-sm transition flex items-center gap-2">
+                <span>📖</span> Jelajahi Materi
+              </button>
+            </div>
+            <!-- Mini Stats Bar -->
+            <div class="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-semibold text-white/85">
+              <span class="flex items-center gap-1.5"><span class="text-solar">✔</span> 9 Modul Lengkap</span>
+              <span class="flex items-center gap-1.5"><span class="text-solar">🧊</span> Eksplorasi Energi 3D</span>
+              <span class="flex items-center gap-1.5"><span class="text-solar">🎮</span> 6 Game Seru</span>
+              <span class="flex items-center gap-1.5"><span class="text-solar">🏆</span> 20 Soal Kuis</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sambutan Pembelajaran -->
+        <div class="bg-white rounded-3xl p-6 sm:p-7 border border-skysoft/50 shadow-sm flex flex-col md:flex-row items-center gap-6">
+          <div class="w-16 h-16 rounded-2xl bg-skysoft/35 flex items-center justify-center text-3xl shrink-0">👋</div>
+          <div>
+            <h2 class="text-lg font-extrabold text-navy">Selamat Datang di Laboratorium Energi Kelas IV SD!</h2>
+            <p class="text-sm text-navy/75 mt-1 leading-relaxed">Hari ini kita akan menjadi penjelajah energi. Ikuti urutan belajar mulai dari mengenal sumber energi di sekitar rumah dan sekolah, mengamati model 3D, bermain game edukasi, hingga membuat poster ajakan hemat energi.</p>
+          </div>
+        </div>
+
+        <!-- 5 Tujuan Pembelajaran -->
+        <div>
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-xl font-extrabold text-navy">🎯 Tujuan Pembelajaran</h2>
+            <span class="text-xs font-bold text-energy">IPA Kelas IV SD</span>
+          </div>
+          <div class="grid sm:grid-cols-2 lg:grid-cols-5 gap-4">
+            <div class="bg-white rounded-2xl p-5 border border-skysoft/50 shadow-sm card-hover">
+              <span class="w-8 h-8 rounded-xl bg-solar/25 text-navy font-extrabold text-xs flex items-center justify-center mb-3">C1</span>
+              <h3 class="font-bold text-sm text-navy mb-1">Menyebutkan</h3>
+              <p class="text-xs text-navy/70 leading-relaxed">Menyebutkan berbagai sumber energi di lingkungan sekitar dengan benar.</p>
+            </div>
+            <div class="bg-white rounded-2xl p-5 border border-skysoft/50 shadow-sm card-hover">
+              <span class="w-8 h-8 rounded-xl bg-skysoft/55 text-navy font-extrabold text-xs flex items-center justify-center mb-3">C2</span>
+              <h3 class="font-bold text-sm text-navy mb-1">Mengelompokkan</h3>
+              <p class="text-xs text-navy/70 leading-relaxed">Mengelompokkan energi dapat diperbarui dan tidak dapat diperbarui.</p>
+            </div>
+            <div class="bg-white rounded-2xl p-5 border border-skysoft/50 shadow-sm card-hover">
+              <span class="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-800 font-extrabold text-xs flex items-center justify-center mb-3">❤</span>
+              <h3 class="font-bold text-sm text-navy mb-1">Sikap Peduli</h3>
+              <p class="text-xs text-navy/70 leading-relaxed">Menunjukkan sikap peduli terhadap penggunaan energi di lingkungan sekitar.</p>
+            </div>
+            <div class="bg-white rounded-2xl p-5 border border-skysoft/50 shadow-sm card-hover">
+              <span class="w-8 h-8 rounded-xl bg-amber-100 text-amber-800 font-extrabold text-xs flex items-center justify-center mb-3">🤝</span>
+              <h3 class="font-bold text-sm text-navy mb-1">Kerja Sama</h3>
+              <p class="text-xs text-navy/70 leading-relaxed">Menunjukkan sikap kerja sama dalam kegiatan diskusi kelompok.</p>
+            </div>
+            <div class="bg-white rounded-2xl p-5 border border-skysoft/50 shadow-sm card-hover sm:col-span-2 lg:col-span-1">
+              <span class="w-8 h-8 rounded-xl bg-energy/15 text-energy font-extrabold text-xs flex items-center justify-center mb-3">🎨</span>
+              <h3 class="font-bold text-sm text-navy mb-1">Membuat Poster</h3>
+              <p class="text-xs text-navy/70 leading-relaxed">Membuat poster terkait energi tidak dapat diperbarui / ajakan hemat energi.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Journey Cards -->
+        <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <button onclick="navigate('materi')" class="text-left p-5 rounded-2xl bg-white border border-skysoft/50 card-hover">
+            <span class="text-2xl">📚</span>
+            <h3 class="font-extrabold text-sm text-navy mt-2">9 Modul Materi</h3>
+            <p class="text-xs text-navy/65 mt-1">Konsep lengkap dari matahari hingga aksi hemat energi.</p>
+          </button>
+          <button onclick="navigate('eksplorasi')" class="text-left p-5 rounded-2xl bg-white border border-skysoft/50 card-hover">
+            <span class="text-2xl">🧊</span>
+            <h3 class="font-extrabold text-sm text-navy mt-2">Eksplorasi Energi 3D</h3>
+            <p class="text-xs text-navy/65 mt-1">Putar diorama 3D & bandingkan jenis energi.</p>
+          </button>
+          <button onclick="navigate('game')" class="text-left p-5 rounded-2xl bg-white border border-skysoft/50 card-hover">
+            <span class="text-2xl">🎮</span>
+            <h3 class="font-extrabold text-sm text-navy mt-2">6 Game Edukasi</h3>
+            <p class="text-xs text-navy/65 mt-1">Tantangan sortir, detektif, dan studio poster.</p>
+          </button>
+          <button onclick="navigate('kuis')" class="text-left p-5 rounded-2xl bg-white border border-skysoft/50 card-hover">
+            <span class="text-2xl">🏆</span>
+            <h3 class="font-extrabold text-sm text-navy mt-2">Kuis & Evaluasi</h3>
+            <p class="text-xs text-navy/65 mt-1">20 soal interaktif dan 5 uraian singkat.</p>
+          </button>
+        </div>
+
+        <!-- Pesan Hemat Energi -->
+        <div class="rounded-3xl bg-gradient-to-r from-navy via-energy to-[#2C7DA0] p-6 sm:p-8 text-white shadow-lg flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div>
+            <p class="text-[11px] font-extrabold uppercase tracking-wider text-solar">Pesan Hemat Energi</p>
+            <h3 class="text-xl font-extrabold mt-1">Gunakan Energi dengan Bijak untuk Masa Depan Bumi!</h3>
+            <p class="text-xs sm:text-sm text-white/85 mt-1">Matikan lampu di siang hari, cabut charger setelah penuh, dan tutup keran air setelah digunakan.</p>
+          </div>
+          <button onclick="navigate('lkpd')" class="shrink-0 px-5 py-2.5 rounded-xl bg-solar hover:bg-amber-400 text-navy font-extrabold text-xs transition">Buka LKPD & Observasi →</button>
+        </div>
+      </section>
+
+      <!-- 2. DASHBOARD & PETA -->
+      <section id="sec-dashboard" class="page-section hidden space-y-6 animate-fade-in">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+          <div>
+            <p class="text-xs font-extrabold text-energy uppercase tracking-wider">Ringkasan Progres</p>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-navy">Dashboard & Peta Belajar</h2>
+          </div>
+          <button onclick="resetAllProgress()" class="text-xs font-bold text-rose-700 hover:underline self-start sm:self-auto">Reset Semua Progres</button>
+        </div>
+
+        <!-- Summary Stats -->
+        <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="bg-white rounded-2xl p-5 border border-skysoft/50 shadow-sm">
+            <p class="text-[11px] font-bold text-navy/60 uppercase">Progres Total</p>
+            <p class="text-3xl font-extrabold text-energy mt-1" id="dash-pct">0%</p>
+            <div class="w-full h-2 bg-cream rounded-full mt-3 overflow-hidden"><div id="dash-bar-total" class="h-full bg-energy rounded-full transition-all" style="width:0%"></div></div>
+          </div>
+          <div class="bg-white rounded-2xl p-5 border border-skysoft/50 shadow-sm">
+            <p class="text-[11px] font-bold text-navy/60 uppercase">Modul Selesai</p>
+            <p class="text-3xl font-extrabold text-navy mt-1"><span id="dash-mod">0</span><span class="text-base text-navy/40">/9</span></p>
+            <div class="w-full h-2 bg-cream rounded-full mt-3 overflow-hidden"><div id="dash-bar-mod" class="h-full bg-solar rounded-full transition-all" style="width:0%"></div></div>
+          </div>
+          <div class="bg-white rounded-2xl p-5 border border-skysoft/50 shadow-sm">
+            <p class="text-[11px] font-bold text-navy/60 uppercase">Game Dimainkan</p>
+            <p class="text-3xl font-extrabold text-emerald-600 mt-1"><span id="dash-game">0</span><span class="text-base text-navy/40">/6</span></p>
+            <div class="w-full h-2 bg-cream rounded-full mt-3 overflow-hidden"><div id="dash-bar-game" class="h-full bg-emerald-500 rounded-full transition-all" style="width:0%"></div></div>
+          </div>
+          <div class="bg-white rounded-2xl p-5 border border-skysoft/50 shadow-sm">
+            <p class="text-[11px] font-bold text-navy/60 uppercase">Nilai Kuis Terbaik</p>
+            <p class="text-3xl font-extrabold text-amber-600 mt-1" id="dash-quiz">-</p>
+            <p class="text-[11px] text-navy/60 mt-3" id="dash-quiz-desc">Belum dikerjakan</p>
+          </div>
+        </div>
+
+        <!-- Visual Peta Perjalanan Belajar (9 Nodes) -->
+        <div class="bg-white rounded-3xl p-6 border border-skysoft/50 shadow-sm">
+          <h3 class="text-lg font-extrabold text-navy mb-1">🗺️ Peta Perjalanan Belajar (9 Modul)</h3>
+          <p class="text-xs text-navy/65 mb-5">Klik salah satu titik modul untuk langsung membacanya.</p>
+          <div id="learning-map-grid" class="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-9 gap-3"></div>
+        </div>
+
+        <!-- Badges -->
+        <div class="bg-white rounded-3xl p-6 border border-skysoft/50 shadow-sm">
+          <h3 class="text-lg font-extrabold text-navy mb-4">🏅 Lencana Pencapaian</h3>
+          <div id="badges-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4"></div>
+        </div>
+      </section>
+
+      <!-- 3. 9 MODUL MATERI -->
+      <section id="sec-materi" class="page-section hidden space-y-6 animate-fade-in">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+          <div>
+            <p class="text-xs font-extrabold text-energy uppercase tracking-wider">IPA Kelas IV SD</p>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-navy">9 Modul Materi Pembelajaran</h2>
+          </div>
+          <input id="search-materi" type="text" oninput="renderModules()" placeholder="🔍 Filter modul..." class="w-full sm:w-64 rounded-xl bg-white border border-skysoft/60 px-4 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-energy" />
+        </div>
+
+        <div id="modules-grid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+
+        <!-- Video Pembelajaran & Poster Acuan -->
+        <div class="grid lg:grid-cols-2 gap-5 pt-2">
+          <div class="bg-white rounded-3xl p-6 border border-skysoft/50 shadow-sm">
+            <span class="text-[11px] font-extrabold text-energy uppercase">Video Pembelajaran</span>
+            <h3 class="text-lg font-extrabold text-navy mt-1 mb-3">Sumber Energi dan Manfaatnya</h3>
+            <div class="rounded-2xl bg-gradient-to-br from-navy to-energy p-7 text-center text-white mb-3">
+              <div class="text-4xl mb-2">▶️</div>
+              <p class="text-xs font-semibold mb-4 text-white/90">Tonton video acuan pembelajaran di YouTube</p>
+              <a href="https://youtu.be/A86RlX5ADWk?si=gilSA4bVvmtp7ZTH" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-solar text-navy font-extrabold text-xs hover:bg-amber-400 transition">
+                Buka Video YouTube ↗
+              </a>
+            </div>
+            <p class="text-[11px] text-navy/60 break-all">Tautan: https://youtu.be/A86RlX5ADWk?si=gilSA4bVvmtp7ZTH</p>
+          </div>
+
+          <div class="rounded-3xl bg-gradient-to-br from-cream via-white to-[#E6F4FA] p-6 border-2 border-navy shadow-sm flex flex-col justify-between">
+            <div class="text-center">
+              <span class="inline-block px-3 py-1 rounded-full bg-solar text-navy font-extrabold text-[10px] mb-2">POSTER PEMBELAJARAN</span>
+              <h3 class="text-2xl font-extrabold text-navy">AYO, HEMAT ENERGI!</h3>
+              <p class="text-xs font-semibold text-energy mt-1">Gunakan energi secukupnya untuk masa depan bumi.</p>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5 my-4">
+              <div class="p-3 rounded-xl bg-white border border-skysoft/50 text-xs font-bold text-navy flex items-center gap-2"><span>💡</span>Matikan lampu siang</div>
+              <div class="p-3 rounded-xl bg-white border border-skysoft/50 text-xs font-bold text-navy flex items-center gap-2"><span>☀️</span>Cahaya alami</div>
+              <div class="p-3 rounded-xl bg-white border border-skysoft/50 text-xs font-bold text-navy flex items-center gap-2"><span>🔌</span>Cabut charger</div>
+              <div class="p-3 rounded-xl bg-white border border-skysoft/50 text-xs font-bold text-navy flex items-center gap-2"><span>💧</span>Hemat air</div>
+            </div>
+            <button onclick="navigate('game'); setTimeout(()=>openGame(6),100)" class="w-full py-2.5 rounded-xl bg-navy text-white font-bold text-xs hover:bg-energy transition">🎨 Buat Postermu di Game 6</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Module Reader Modal -->
+      <div id="module-reader" class="hidden fixed inset-0 z-50 bg-navy/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 sm:p-8 shadow-2xl relative animate-fade-in">
+          <button onclick="closeModuleReader()" class="absolute top-5 right-5 w-9 h-9 rounded-xl bg-cream hover:bg-skysoft/40 text-navy font-extrabold flex items-center justify-center">✕</button>
+          <div id="module-reader-content"></div>
+        </div>
+      </div>
+
+      <!-- 4. EKSPLORASI ENERGI 3D -->
+      <section id="sec-eksplorasi" class="page-section hidden space-y-5 animate-fade-in">
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-3">
+          <div>
+            <p class="text-xs font-extrabold text-energy uppercase tracking-wider">Laboratorium Virtual</p>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-navy">Eksplorasi Energi 3D</h2>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="set3DMode('all')" id="mode3d-all" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-navy text-white">Semua</button>
+            <button onclick="set3DMode('renewable')" id="mode3d-renewable" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-white border border-skysoft text-navy">Terbarukan</button>
+            <button onclick="set3DMode('nonrenewable')" id="mode3d-nonrenewable" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-white border border-skysoft text-navy">Tidak Terbarukan</button>
+            <button onclick="toggleDayNight()" id="daynight-btn" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-solar text-navy">🌙 Mode Malam</button>
+          </div>
+        </div>
+
+        <div class="grid lg:grid-cols-12 gap-5">
+          <div class="lg:col-span-8 rounded-3xl overflow-hidden border border-skysoft/70 shadow-lg bg-gradient-to-b from-[#69B1D8] to-[#DCEFF7] relative" id="viewport-bg">
+            <div id="threejs-container" class="w-full h-[400px] cursor-grab active:cursor-grabbing"></div>
+            <div id="threejs-fallback" class="hidden w-full h-[400px] flex flex-col items-center justify-center p-6 text-center">
+              <p class="text-xs font-bold bg-white/85 px-3 py-1 rounded-full mb-3">Mode Diorama Interaktif 2.5D</p>
+              <svg viewBox="0 0 420 220" class="w-full max-w-md">
+                <circle cx="340" cy="50" r="24" fill="#E6BD62" class="cursor-pointer" onclick="inspect3D('matahari')"/>
+                <path d="M0 160 Q120 110 240 155 T420 140 L420 220 L0 220 Z" fill="#6AA86D"/>
+                <rect x="200" y="155" width="45" height="65" fill="#256A9A" class="cursor-pointer" onclick="inspect3D('air')"/>
+                <g transform="translate(100,100)" class="cursor-pointer" onclick="inspect3D('angin')">
+                  <rect x="-3" y="0" width="6" height="65" fill="#fff"/>
+                  <circle r="18" fill="none" stroke="#fff" stroke-width="4" stroke-dasharray="10 10" class="animate-spin-slow"/>
+                </g>
+                <rect x="280" y="125" width="75" height="45" fill="#F7F6EF" stroke="#183A52" class="cursor-pointer" onclick="inspect3D('rumah')"/>
+                <rect x="55" y="165" width="40" height="28" rx="6" fill="#374151" class="cursor-pointer" onclick="inspect3D('batubara')"/>
+              </svg>
+            </div>
+            <div class="bg-white/95 border-t border-skysoft/50 p-3 flex flex-wrap justify-center gap-2">
+              <button onclick="inspect3D('matahari')" class="px-3 py-1.5 rounded-xl bg-solar/30 hover:bg-solar/60 text-xs font-bold text-navy">☀️ Matahari</button>
+              <button onclick="inspect3D('angin')" class="px-3 py-1.5 rounded-xl bg-skysoft/50 hover:bg-skysoft text-xs font-bold text-navy">💨 Kincir Angin</button>
+              <button onclick="inspect3D('air')" class="px-3 py-1.5 rounded-xl bg-energy/15 hover:bg-energy/30 text-xs font-bold text-navy">💧 Aliran Air</button>
+              <button onclick="inspect3D('rumah')" class="px-3 py-1.5 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-xs font-bold text-navy">🏠 Rumah Surya</button>
+              <button onclick="inspect3D('batubara')" class="px-3 py-1.5 rounded-xl bg-stone-200 hover:bg-stone-300 text-xs font-bold text-navy">🪨 Batu Bara & Minyak</button>
+            </div>
+          </div>
+
+          <div class="lg:col-span-4 bg-white rounded-3xl p-6 border border-skysoft/50 shadow-sm flex flex-col justify-between">
+            <div id="info3d-panel">
+              <span class="inline-block px-3 py-1 rounded-full bg-cream text-energy font-extrabold text-xs mb-3">Panel Informasi</span>
+              <h3 class="text-xl font-extrabold text-navy mb-2">Pilih Objek Energi</h3>
+              <p class="text-sm text-navy/75 leading-relaxed">Geser area 3D untuk memutar diorama. Klik salah satu tombol sumber energi untuk melihat jenis, manfaat, dan cara menghematnya.</p>
+            </div>
+            <div class="mt-6 pt-4 border-t border-skysoft/40 flex gap-2">
+              <button onclick="zoom3D(0.85)" class="flex-1 py-2 rounded-xl bg-cream hover:bg-skysoft/40 text-xs font-bold">＋ Zoom</button>
+              <button onclick="zoom3D(1.15)" class="flex-1 py-2 rounded-xl bg-cream hover:bg-skysoft/40 text-xs font-bold">－ Zoom</button>
+              <button onclick="resetCamera3D()" class="flex-1 py-2 rounded-xl bg-navy text-white text-xs font-bold">↺ Reset</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. 6 GAME EDUKASI -->
+      <section id="sec-game" class="page-section hidden space-y-6 animate-fade-in">
+        <div id="game-menu-view">
+          <div class="mb-6">
+            <p class="text-xs font-extrabold text-energy uppercase tracking-wider">Taman Bermain Edukatif</p>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-navy">6 Game Edukasi Interaktif</h2>
+          </div>
+          <div id="games-grid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        </div>
+        <div id="game-play-view" class="hidden">
+          <button onclick="backToGameMenu()" class="mb-4 px-4 py-2 rounded-xl bg-white border border-skysoft/60 text-xs font-bold text-navy hover:bg-cream">← Kembali ke Menu Game</button>
+          <div id="game-stage" class="bg-white rounded-3xl p-6 sm:p-8 border border-skysoft/50 shadow-lg"></div>
+        </div>
+      </section>
+
+      <!-- 6. KUIS & EVALUASI (20 SOAL + 5 URAIAN) -->
+      <section id="sec-kuis" class="page-section hidden space-y-6 animate-fade-in">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+          <div>
+            <p class="text-xs font-extrabold text-energy uppercase tracking-wider">Assessment of Learning</p>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-navy">Kuis & Evaluasi</h2>
+          </div>
+          <div class="flex gap-2 bg-white p-1.5 rounded-2xl border border-skysoft/50 shadow-sm">
+            <button onclick="switchQuizTab('objektif')" id="qtab-objektif" class="px-4 py-2 rounded-xl text-xs font-bold bg-navy text-white transition">20 Soal Kuis</button>
+            <button onclick="switchQuizTab('uraian')" id="qtab-uraian" class="px-4 py-2 rounded-xl text-xs font-bold text-navy hover:bg-cream transition">5 Uraian Singkat</button>
+          </div>
+        </div>
+
+        <div id="quiz-panel-objektif" class="bg-white rounded-3xl p-6 sm:p-8 border border-skysoft/50 shadow-lg">
+          <div id="quiz-start-screen" class="text-center py-8">
+            <div class="text-5xl mb-3">🧠</div>
+            <h3 class="text-2xl font-extrabold text-navy mb-2">Tantangan Kuis 20 Soal</h3>
+            <p class="text-sm text-navy/75 max-w-lg mx-auto mb-5">Mencakup 4 kategori: Mengenal Sumber Energi, Manfaat, Pengelompokan, dan Hemat Energi.</p>
+            <label class="inline-flex items-center gap-2 text-xs font-bold text-navy mb-6 cursor-pointer bg-cream px-4 py-2 rounded-xl">
+              <input id="quiz-timer-opt" type="checkbox" class="rounded text-energy" /> Gunakan Timer Opsional (10 Menit)
+            </label>
+            <div><button onclick="startQuiz()" class="px-8 py-3 rounded-2xl bg-energy hover:bg-navy text-white font-extrabold text-sm shadow-lg transition">Mulai Kuis Sekarang</button></div>
+          </div>
+
+          <div id="quiz-play-screen" class="hidden">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <span id="quiz-category" class="px-3 py-1 rounded-full bg-skysoft/40 text-navy text-xs font-extrabold">Kategori</span>
+              <span class="text-xs font-extrabold text-navy">Soal <span id="quiz-num">1</span>/20 <span id="quiz-timer-display" class="ml-2 text-rose-600 hidden">⏱ 10:00</span></span>
+            </div>
+            <div class="w-full h-2.5 bg-cream rounded-full overflow-hidden mb-5"><div id="quiz-progress-bar" class="h-full bg-energy transition-all" style="width:5%"></div></div>
+            <h3 id="quiz-question" class="text-lg font-extrabold text-navy mb-5"></h3>
+            <div id="quiz-options" class="grid gap-3 mb-4"></div>
+            <div id="quiz-explanation" class="hidden p-4 rounded-2xl bg-cream border-l-4 border-energy text-xs sm:text-sm text-navy mb-4"></div>
+            <div class="flex justify-end"><button id="quiz-next-btn" onclick="nextQuizQuestion()" class="hidden px-6 py-2.5 rounded-xl bg-navy text-white font-bold text-xs">Soal Berikutnya →</button></div>
+          </div>
+
+          <div id="quiz-result-screen" class="hidden text-center py-8">
+            <div class="text-5xl mb-2">🏆</div>
+            <h3 class="text-2xl font-extrabold text-navy">Kuis Selesai!</h3>
+            <p class="text-5xl font-extrabold text-energy my-3"><span id="quiz-final-score">0</span><span class="text-2xl text-navy/40">/100</span></p>
+            <p id="quiz-final-msg" class="text-sm font-semibold text-navy/80 mb-5"></p>
+            <button onclick="startQuiz()" class="px-7 py-2.5 rounded-xl bg-energy text-white font-bold text-xs">Ulangi Kuis</button>
+          </div>
+        </div>
+
+        <div id="quiz-panel-uraian" class="hidden space-y-4">
+          <div class="bg-skysoft/25 border border-skysoft rounded-2xl p-4 text-xs text-navy"><strong>Petunjuk:</strong> Jawab 5 soal uraian singkat berikut, lalu buka kunci jawaban & rubrik penskoran untuk memeriksa hasil belajarmu.</div>
+          <div id="essay-container" class="space-y-4"></div>
+        </div>
+      </section>
+
+      <!-- 7. GLOSARIUM & GALERI -->
+      <section id="sec-glosarium" class="page-section hidden space-y-6 animate-fade-in">
+        <div>
+          <p class="text-xs font-extrabold text-energy uppercase tracking-wider">Referensi Cepat</p>
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-navy">Glosarium & Galeri Sumber Energi</h2>
+        </div>
+
+        <!-- Galeri Sumber Energi -->
+        <div class="grid sm:grid-cols-2 lg:grid-cols-5 gap-4">
+          <div class="bg-white rounded-2xl p-4 border border-skysoft/50 text-center card-hover">
+            <div class="text-4xl mb-2">☀️</div>
+            <h4 class="font-extrabold text-sm text-navy">Matahari</h4>
+            <p class="text-[11px] text-emerald-700 font-bold">Dapat Diperbarui</p>
+          </div>
+          <div class="bg-white rounded-2xl p-4 border border-skysoft/50 text-center card-hover">
+            <div class="text-4xl mb-2">💧</div>
+            <h4 class="font-extrabold text-sm text-navy">Air</h4>
+            <p class="text-[11px] text-emerald-700 font-bold">Dapat Diperbarui</p>
+          </div>
+          <div class="bg-white rounded-2xl p-4 border border-skysoft/50 text-center card-hover">
+            <div class="text-4xl mb-2">💨</div>
+            <h4 class="font-extrabold text-sm text-navy">Angin</h4>
+            <p class="text-[11px] text-emerald-700 font-bold">Dapat Diperbarui</p>
+          </div>
+          <div class="bg-white rounded-2xl p-4 border border-skysoft/50 text-center card-hover">
+            <div class="text-4xl mb-2">🪨</div>
+            <h4 class="font-extrabold text-sm text-navy">Batu Bara</h4>
+            <p class="text-[11px] text-rose-700 font-bold">Tidak Terbarukan</p>
+          </div>
+          <div class="bg-white rounded-2xl p-4 border border-skysoft/50 text-center card-hover sm:col-span-2 lg:col-span-1">
+            <div class="text-4xl mb-2">🛢️</div>
+            <h4 class="font-extrabold text-sm text-navy">Minyak Bumi</h4>
+            <p class="text-[11px] text-rose-700 font-bold">Tidak Terbarukan</p>
+          </div>
+        </div>
+
+        <!-- Searchable Glosarium -->
+        <div class="bg-white rounded-3xl p-6 border border-skysoft/50 shadow-sm">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+            <h3 class="text-lg font-extrabold text-navy">📖 Glosarium Istilah Energi</h3>
+            <input id="search-glossary" type="text" oninput="renderGlossary()" placeholder="Cari istilah..." class="w-full sm:w-64 rounded-xl bg-cream border border-skysoft/60 px-4 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-energy" />
+          </div>
+          <div id="glossary-grid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        </div>
+      </section>
+
+      <!-- 8. CATATAN, REFLEKSI & PROFIL -->
+      <section id="sec-profil" class="page-section hidden space-y-6 animate-fade-in">
+        <div>
+          <p class="text-xs font-extrabold text-energy uppercase tracking-wider">Assessment as Learning</p>
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-navy">Catatan, Refleksi & Profil Siswa</h2>
+        </div>
+
+        <div class="grid lg:grid-cols-12 gap-5">
+          <!-- Catatan Belajar -->
+          <div class="lg:col-span-12 bg-white rounded-3xl p-6 border border-skysoft/50 shadow-sm flex flex-col">
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="font-extrabold text-navy">📝 Catatan Belajar Pribadi</h3>
+              <span id="notes-saved" class="text-[11px] font-bold text-emerald-700 opacity-0 transition">✓ Tersimpan</span>
+            </div>
+            <textarea id="student-notes" oninput="saveNotes()" rows="6" placeholder="Tuliskan rangkuman, pertanyaan, atau hal menarik yang kamu temukan hari ini..." class="w-full flex-1 rounded-2xl border border-skysoft/70 bg-cream/60 p-4 text-sm focus:outline-none focus:ring-2 focus:ring-energy resize-none"></textarea>
+          </div>
+        </div>
+
+        <!-- Refleksi Diri -->
+        <div class="bg-white rounded-3xl p-6 border border-skysoft/50 shadow-sm">
+          <h3 class="text-lg font-extrabold text-navy mb-4">🪞 Checklist Refleksi Diri</h3>
+          <div id="reflection-list" class="grid sm:grid-cols-2 gap-3"></div>
+        </div>
+
+        <!-- PROFIL PENGEMBANG (Sesuai Referensi image_eddd60.jpg) -->
+        <div class="bg-white rounded-3xl p-6 sm:p-8 border border-skysoft/50 shadow-sm">
+          <!-- Header Row -->
+          <div class="flex items-center gap-4 pb-6 mb-6 border-b border-skysoft/35">
+            <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-white border border-skysoft/60 flex items-center justify-center shadow-sm shrink-0 p-1.5">
+              <img src="logo-undiksha.png" alt="Logo Undiksha" class="w-full h-full object-contain" />
+            </div>
+            <div>
+              <p class="text-[11px] font-extrabold uppercase tracking-wider text-navy/50">PROFIL PENGEMBANG</p>
+              <h3 class="text-lg sm:text-xl font-extrabold text-navy leading-tight">Universitas Pendidikan Ganesha (Undiksha)</h3>
+            </div>
+          </div>
+
+          <!-- Body Row -->
+          <div class="flex flex-col sm:flex-row items-center sm:items-start gap-6 sm:gap-8">
+            <div class="w-48 h-48 sm:w-56 sm:h-56 aspect-square rounded-2xl overflow-hidden shadow-md border border-skysoft/40 shrink-0 bg-cream">
+              <img src="profile.jpeg" alt="Foto Juni Fitriani Harefa" class="w-full h-full object-cover object-top" />
+            </div>
+            <div class="flex-1 text-center sm:text-left sm:self-center space-y-2.5">
+              <h4 class="text-2xl sm:text-3xl font-extrabold text-navy tracking-tight">Juni Fitriani Harefa</h4>
+              <p class="text-sm font-bold text-navy/85">Pendidikan Guru Sekolah Dasar (PGSD) • NIM 2411031158</p>
+              <p class="text-sm text-navy/65 leading-relaxed max-w-xl">Mahasiswa pengembang media pembelajaran IPA interaktif.</p>
+              <div class="pt-1 flex items-center justify-center sm:justify-start gap-2 text-xs font-semibold text-navy/70">
+                <svg class="w-4 h-4 text-energy shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path>
+                </svg>
+                <a href="mailto:juni.fitriani@student.undiksha.ac.id" class="hover:text-energy transition">juni.fitriani@student.undiksha.ac.id</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 9. LKPD & OBSERVASI -->
+      <section id="sec-lkpd" class="page-section hidden space-y-6 animate-fade-in">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+          <div>
+            <p class="text-xs font-extrabold text-energy uppercase tracking-wider">Lembar Kerja Peserta Didik</p>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-navy">LKPD & Lembar Observasi</h2>
+          </div>
+          <button onclick="window.print()" class="px-4 py-2 rounded-xl bg-navy text-white text-xs font-bold hover:bg-energy transition self-start sm:self-auto no-print">🖨️ Cetak LKPD</button>
+        </div>
+
+        <div class="bg-white rounded-3xl p-6 border border-skysoft/50 shadow-sm">
+          <h3 class="text-lg font-extrabold text-navy mb-1">📋 Pengamatan Penggunaan Energi di Sekolah / Rumah</h3>
+          <p class="text-xs text-navy/65 mb-4">Isi tabel hasil pengamatanmu di bawah ini (tersimpan otomatis).</p>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse min-w-[600px]">
+              <thead>
+                <tr class="bg-cream text-navy text-xs uppercase">
+                  <th class="p-3 rounded-tl-xl font-extrabold">Objek Pengamatan</th>
+                  <th class="p-3 font-extrabold">Sumber Energi</th>
+                  <th class="p-3 font-extrabold">Manfaat</th>
+                  <th class="p-3 rounded-tr-xl font-extrabold">Sudah Hemat? / Saran</th>
+                </tr>
+              </thead>
+              <tbody id="lkpd-tbody" class="text-sm divide-y divide-skysoft/40"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-3xl p-6 border border-skysoft/50 shadow-sm">
+          <h3 class="text-lg font-extrabold text-navy mb-3">📊 Rubrik Penilaian Poster Hemat Energi</h3>
+          <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+            <div class="p-4 rounded-2xl bg-cream border border-skysoft/40">
+              <p class="font-extrabold text-navy mb-1">1. Kesesuaian Tema</p>
+              <p class="text-navy/75">Memuat ajakan hemat energi / energi tidak dapat diperbarui.</p>
+            </div>
+            <div class="p-4 rounded-2xl bg-cream border border-skysoft/40">
+              <p class="font-extrabold text-navy mb-1">2. Ketepatan Solusi</p>
+              <p class="text-navy/75">Menuliskan contoh tindakan nyata yang benar dan mudah dilakukan.</p>
+            </div>
+            <div class="p-4 rounded-2xl bg-cream border border-skysoft/40">
+              <p class="font-extrabold text-navy mb-1">3. Kejelasan Pesan</p>
+              <p class="text-navy/75">Slogan singkat, jelas, sopan, dan mudah dibaca.</p>
+            </div>
+            <div class="p-4 rounded-2xl bg-cream border border-skysoft/40">
+              <p class="font-extrabold text-navy mb-1">4. Kreativitas & Kerapian</p>
+              <p class="text-navy/75">Warna, tata letak ikon, dan kerapian poster menarik.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="border-t border-skysoft/40 bg-white/70 px-6 py-4 text-center sm:flex sm:items-center sm:justify-between text-[11px] text-navy/65 font-medium no-print">
+      <p><strong>SUMBER ENERGI DAN MANFAATNYA</strong> • Media Pembelajaran IPA Kelas IV SD</p>
+      <p>3D Energy Lab • Undiksha</p>
+    </footer>
+  </div>
+
+  <!-- ==================== JAVASCRIPT ==================== -->
+  <script>
+    const STORAGE_KEY = 'energi_ipa4_lms_v2';
+    const defaultState = {
+      profile: { name: 'Siswa Kelas IV', className: 'IPA • Sumber Energi' },
+      completedModules: [],
+      gamesPlayed: {},
+      bestQuizScore: null,
+      notes: '',
+      lkpd: [
+        { obj: 'Lampu Kelas', source: '', benefit: '', advice: '' },
+        { obj: 'Kipas Angin', source: '', benefit: '', advice: '' },
+        { obj: 'Keran Air', source: '', benefit: '', advice: '' },
+        { obj: 'Sinar Matahari', source: '', benefit: '', advice: '' }
+      ],
+      reflections: [false, false, false, false, false, false]
+    };
+    let state = loadState();
+    let audioEnabled = true;
+    let audioCtx = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return JSON.parse(JSON.stringify(defaultState));
+        return { ...JSON.parse(JSON.stringify(defaultState)), ...JSON.parse(raw) };
+      } catch (e) {
+        return JSON.parse(JSON.stringify(defaultState));
+      }
+    }
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+      updateProgressUI();
+    }
+    function resetAllProgress() {
+      state = JSON.parse(JSON.stringify(defaultState));
+      saveState();
+      renderModules();
+      renderGamesMenu();
+      renderLKPD();
+      renderReflections();
+      document.getElementById('student-notes').value = '';
+      document.getElementById('prof-name').value = state.profile.name;
+      document.getElementById('prof-class').value = state.profile.className;
+      showToast('Semua progres telah direset.', '🔄');
+    }
+
+    // Audio
+    function playSound(type) {
+      if (!audioEnabled) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        const now = audioCtx.currentTime;
+        if (type === 'click') {
+          osc.frequency.setValueAtTime(520, now);
+          gain.gain.setValueAtTime(0.05, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+          osc.start(now); osc.stop(now + 0.08);
+        } else if (type === 'correct') {
+          osc.frequency.setValueAtTime(523, now);
+          osc.frequency.setValueAtTime(659, now + 0.08);
+          osc.frequency.setValueAtTime(784, now + 0.16);
+          gain.gain.setValueAtTime(0.07, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+          osc.start(now); osc.stop(now + 0.32);
+        } else if (type === 'wrong') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(220, now);
+          osc.frequency.setValueAtTime(175, now + 0.1);
+          gain.gain.setValueAtTime(0.07, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+          osc.start(now); osc.stop(now + 0.25);
+        }
+      } catch (e) {}
+    }
+    function toggleAudio() {
+      audioEnabled = !audioEnabled;
+      document.getElementById('audio-icon').textContent = audioEnabled ? '🔊' : '🔇';
+      document.getElementById('audio-label').textContent = audioEnabled ? 'Audio ON' : 'Audio OFF';
+      showToast(audioEnabled ? 'Audio diaktifkan' : 'Audio dimatikan', audioEnabled ? '🔊' : '🔇');
+    }
+    function toggleFocusMode() {
+      document.body.classList.toggle('focus-mode');
+      const on = document.body.classList.contains('focus-mode');
+      document.getElementById('focus-btn').classList.toggle('bg-navy', on);
+      document.getElementById('focus-btn').classList.toggle('text-white', on);
+      showToast(on ? 'Mode Fokus Aktif (Sidebar disembunyikan)' : 'Mode Fokus Dimatikan', '🎯');
+    }
+
+    // Toast & Confetti
+    let toastTimer;
+    function showToast(msg, icon = '✨') {
+      const el = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      document.getElementById('toast-icon').textContent = icon;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2400);
+    }
+    function launchConfetti() {
+      const canvas = document.getElementById('confetti-canvas');
+      canvas.classList.remove('hidden');
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      const ctx = canvas.getContext('2d');
+      const colors = ['#256A9A', '#E6BD62', '#A9D5E8', '#183A52', '#34D399'];
+      const pieces = Array.from({ length: 80 }, () => ({
+        x: Math.random() * canvas.width, y: -20 - Math.random() * 180,
+        r: 5 + Math.random() * 5, c: colors[Math.floor(Math.random() * colors.length)],
+        vy: 3 + Math.random() * 4, vx: (Math.random() - 0.5) * 3
+      }));
+      let f = 0;
+      function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        pieces.forEach(p => { p.x += p.vx; p.y += p.vy; ctx.fillStyle = p.c; ctx.fillRect(p.x, p.y, p.r, p.r * 0.6); });
+        if (++f < 110) requestAnimationFrame(draw); else canvas.classList.add('hidden');
+      }
+      draw();
+    }
+
+    // Navigation & Mobile Drawer
+    function navigate(secId) {
+      playSound('click');
+      document.querySelectorAll('.page-section').forEach(s => s.classList.add('hidden'));
+      document.getElementById('sec-' + secId).classList.remove('hidden');
+      document.querySelectorAll('.side-btn').forEach(b => b.classList.toggle('active', b.dataset.section === secId));
+      // close mobile sidebar if open
+      const sb = document.getElementById('sidebar');
+      sb.classList.add('-translate-x-full');
+      document.getElementById('sidebar-backdrop').classList.add('hidden');
+      document.getElementById('global-search-results').classList.add('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (secId === 'eksplorasi') init3DOnce();
+      if (secId === 'dashboard') updateProgressUI();
+    }
+    function toggleMobileSidebar() {
+      const sb = document.getElementById('sidebar');
+      const bd = document.getElementById('sidebar-backdrop');
+      const isClosed = sb.classList.contains('-translate-x-full');
+      sb.classList.toggle('-translate-x-full', !isClosed);
+      bd.classList.toggle('hidden', !isClosed);
+    }
+
+    // ============ DATA ============
+    const MODULES = [
+      { id: 1, icon: '⚡', title: 'Mengenal Sumber Energi', tag: 'Dasar', color: 'bg-amber-100',
+        summary: 'Pengertian energi, sumber energi, dan contohnya di sekitar kita.',
+        content: `<p><strong>Energi</strong> adalah kemampuan untuk melakukan usaha atau kerja. Sedangkan <strong>sumber energi</strong> adalah segala sesuatu di sekitar kita yang dapat menghasilkan energi.</p><p class="mt-3">Contoh sumber energi yang ada di alam meliputi <strong>matahari, air, angin, batu bara, dan minyak bumi</strong>.</p>`,
+        miniQ: 'Segala sesuatu yang dapat menghasilkan energi disebut...', miniOpts: ['Sumber energi', 'Alat tulis'], miniAns: 0 },
+      { id: 2, icon: '🌟', title: 'Manfaat Sumber Energi', tag: 'Kehidupan', color: 'bg-skysoft/50',
+        summary: 'Manfaat sumber energi dalam kehidupan sehari-hari.',
+        content: `<ul class="list-disc pl-5 space-y-1.5"><li><strong>Matahari:</strong> penerangan alami & mengeringkan pakaian.</li><li><strong>Air:</strong> kebutuhan harian & PLTA.</li><li><strong>Angin:</strong> menggerakkan kincir angin & perahu layar.</li><li><strong>Batu bara:</strong> bahan bakar PLTU.</li><li><strong>Minyak bumi:</strong> bahan bakar kendaraan (bensin/solar).</li></ul>`,
+        miniQ: 'Sumber energi yang menggerakkan perahu layar adalah...', miniOpts: ['Batu bara', 'Angin'], miniAns: 1 },
+      { id: 3, icon: '♻️', title: 'Energi yang Dapat Diperbarui', tag: 'Terbarukan', color: 'bg-emerald-100',
+        summary: 'Matahari, air, dan angin selalu tersedia kembali secara alami.',
+        content: `<p><strong>Energi yang dapat diperbarui</strong> adalah sumber energi yang tersedia kembali melalui proses alam dan tidak cepat habis meski digunakan terus-menerus.</p><p class="mt-2">Contoh: <strong>Matahari, Air, dan Angin</strong>.</p>`,
+        miniQ: 'Yang termasuk energi dapat diperbarui adalah...', miniOpts: ['Matahari', 'Batu bara'], miniAns: 0 },
+      { id: 4, icon: '🛢️', title: 'Energi Tidak Dapat Diperbarui', tag: 'Terbatas', color: 'bg-stone-200',
+        summary: 'Batu bara dan minyak bumi: jumlah terbatas dan wajib dihemat.',
+        content: `<p><strong>Energi yang tidak dapat diperbarui</strong> adalah sumber energi yang jumlahnya terbatas di alam karena terbentuk selama jutaan tahun.</p><p class="mt-2">Contoh: <strong>Batu bara dan Minyak bumi</strong>.</p>`,
+        miniQ: 'Mengapa minyak bumi harus dihemat?', miniOpts: ['Jumlahnya terbatas', 'Tidak bisa dipakai'], miniAns: 0 },
+      { id: 5, icon: '📊', title: 'Membedakan & Mengelompokkan', tag: 'Tabel', color: 'bg-indigo-100',
+        summary: 'Perbandingan sumber energi terbarukan dan tidak terbarukan.',
+        content: `<table class="w-full text-xs sm:text-sm border border-skysoft rounded-xl overflow-hidden mt-2"><tr class="bg-navy text-white"><th class="p-3 text-left">Dapat Diperbarui</th><th class="p-3 text-left">Tidak Dapat Diperbarui</th></tr><tr class="bg-cream"><td class="p-3">Matahari, Air, Angin</td><td class="p-3">Batu bara, Minyak bumi</td></tr><tr class="bg-white"><td class="p-3">Tersedia kembali alami</td><td class="p-3">Jumlah terbatas</td></tr></table>`,
+        miniQ: 'Kelompok energi tidak dapat diperbarui adalah...', miniOpts: ['Batu bara & minyak bumi', 'Air & angin'], miniAns: 0 },
+      { id: 6, icon: '🏫', title: 'Penggunaan Energi Sehari-hari', tag: 'Sekolah', color: 'bg-yellow-100',
+        summary: 'Lampu, kipas angin, air, dan sinar matahari di kelas.',
+        content: `<ul class="list-disc pl-5 space-y-1.5"><li><strong>Lampu & Kipas Angin:</strong> menggunakan listrik.</li><li><strong>Keran Air:</strong> mencuci tangan & menyiram tanaman.</li><li><strong>Sinar Matahari:</strong> penerangan alami di kelas.</li></ul>`,
+        miniQ: 'Alat kelas yang menggunakan listrik adalah...', miniOpts: ['Lampu & kipas angin', 'Jendela'], miniAns: 0 },
+      { id: 7, icon: '🌫️', title: 'Dampak Penggunaan Berlebihan', tag: 'Dampak', color: 'bg-rose-100',
+        summary: 'Risiko energi cepat habis dan pencemaran lingkungan.',
+        content: `<ul class="list-disc pl-5 space-y-1.5"><li>Energi fosil dapat <strong>cepat habis</strong>.</li><li>Asap pembakaran menyebabkan <strong>pencemaran udara</strong>.</li><li>Tagihan listrik menjadi lebih mahal.</li></ul>`,
+        miniQ: 'Pemakaian bahan bakar berlebih dapat menimbulkan...', miniOpts: ['Pencemaran udara', 'Udara makin bersih'], miniAns: 0 },
+      { id: 8, icon: '💡', title: 'Cara Menghemat Energi', tag: 'Solusi', color: 'bg-teal-100',
+        summary: 'Kebiasaan baik hemat energi di rumah dan sekolah.',
+        content: `<ul class="list-disc pl-5 space-y-1.5"><li>Matikan lampu saat ruangan terang.</li><li>Cabut charger setelah baterai penuh.</li><li>Gunakan cahaya matahari pada siang hari.</li><li>Gunakan air secukupnya.</li></ul>`,
+        miniQ: 'Saat ruangan kelas sudah terang di siang hari, kita sebaiknya...', miniOpts: ['Mematikan lampu', 'Menyalakan semua lampu'], miniAns: 0 },
+      { id: 9, icon: '🎨', title: 'Aksi Peduli Energi di Sekolah', tag: 'Proyek', color: 'bg-orange-100',
+        summary: 'Pengamatan lingkungan sekolah dan pembuatan poster hemat energi.',
+        content: `<ol class="list-decimal pl-5 space-y-1.5"><li>Amati lampu, kipas, air, dan sinar matahari di kelas.</li><li>Catat di menu <strong>LKPD & Observasi</strong>.</li><li>Buat poster ajakan hemat energi di <strong>Game 6</strong>!</li></ol>`,
+        miniQ: 'Salah satu cara mengajak teman hemat energi adalah...', miniOpts: ['Membuat poster ajakan', 'Membiarkan keran terbuka'], miniAns: 0 }
+    ];
+
+    const GLOSSARY = [
+      { term: 'Energi', def: 'Kemampuan untuk melakukan kerja atau usaha.' },
+      { term: 'Sumber Energi', def: 'Segala sesuatu di alam yang menghasilkan energi.' },
+      { term: 'Energi Terbarukan', def: 'Energi yang tersedia kembali secara alami (matahari, air, angin).' },
+      { term: 'Energi Tidak Terbarukan', def: 'Energi yang jumlahnya terbatas (batu bara, minyak bumi).' },
+      { term: 'Panel Surya', def: 'Alat yang mengubah cahaya matahari menjadi listrik.' },
+      { term: 'Hemat Energi', def: 'Menggunakan energi secara bijak dan sesuai kebutuhan.' }
+    ];
+
+    // Live Global Search
+    function handleGlobalSearch(val) {
+      const box = document.getElementById('global-search-results');
+      const q = val.trim().toLowerCase();
+      if (!q) { box.classList.add('hidden'); return; }
+      const modHits = MODULES.filter(m => m.title.toLowerCase().includes(q) || m.summary.toLowerCase().includes(q));
+      const gloHits = GLOSSARY.filter(g => g.term.toLowerCase().includes(q) || g.def.toLowerCase().includes(q));
+      if (!modHits.length && !gloHits.length) {
+        box.innerHTML = `<p class="p-3 text-xs text-navy/60 text-center">Tidak ditemukan hasil untuk "${val}".</p>`;
+      } else {
+        box.innerHTML = [
+          ...modHits.map(m => `<button onclick="navigate('materi'); openModuleReader(${m.id}); document.getElementById('global-search-results').classList.add('hidden')" class="w-full text-left p-2.5 rounded-xl hover:bg-cream flex items-center gap-2.5 text-xs"><span class="text-base">${m.icon}</span><div><p class="font-bold text-navy">${m.title}</p><p class="text-[10px] text-energy">Modul ${m.id}</p></div></button>`),
+          ...gloHits.map(g => `<button onclick="navigate('glosarium'); document.getElementById('global-search-results').classList.add('hidden')" class="w-full text-left p-2.5 rounded-xl hover:bg-cream flex items-center gap-2.5 text-xs"><span class="text-base">🔤</span><div><p class="font-bold text-navy">${g.term}</p><p class="text-[10px] text-navy/60 truncate">${g.def}</p></div></button>`)
+        ].join('');
+      }
+      box.classList.remove('hidden');
+    }
+    document.addEventListener('click', e => {
+      if (!e.target.closest('#global-search') && !e.target.closest('#global-search-results')) {
+        document.getElementById('global-search-results').classList.add('hidden');
+      }
+    });
+
+    // Render Modules & Reader
+    function renderModules() {
+      const q = (document.getElementById('search-materi')?.value || '').toLowerCase();
+      const filtered = MODULES.filter(m => m.title.toLowerCase().includes(q) || m.summary.toLowerCase().includes(q));
+      document.getElementById('modules-grid').innerHTML = filtered.map(m => {
+        const done = state.completedModules.includes(m.id);
+        return `<div class="bg-white rounded-3xl p-5 border ${done ? 'border-emerald-400' : 'border-skysoft/50'} shadow-sm card-hover flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <span class="w-10 h-10 rounded-xl ${m.color} flex items-center justify-center text-xl">${m.icon}</span>
+              <span class="text-[10px] font-extrabold px-2.5 py-1 rounded-full ${done ? 'bg-emerald-100 text-emerald-800' : 'bg-cream text-navy'}">${done ? '✓ Selesai' : m.tag}</span>
+            </div>
+            <p class="text-[10px] font-extrabold text-energy uppercase">Modul ${m.id}</p>
+            <h3 class="font-extrabold text-sm text-navy mt-0.5 mb-1.5">${m.title}</h3>
+            <p class="text-xs text-navy/70 leading-relaxed">${m.summary}</p>
+          </div>
+          <button onclick="openModuleReader(${m.id})" class="mt-4 w-full py-2 rounded-xl bg-cream hover:bg-navy hover:text-white text-navy font-bold text-xs transition">${done ? 'Baca Ulang' : 'Baca Materi →'}</button>
+        </div>`;
+      }).join('');
+    }
+    function openModuleReader(id) {
+      playSound('click');
+      const m = MODULES.find(x => x.id === id);
+      const done = state.completedModules.includes(id);
+      document.getElementById('module-reader-content').innerHTML = `
+        <span class="inline-block px-3 py-1 rounded-full bg-skysoft/40 text-navy text-[11px] font-extrabold mb-3">Modul ${m.id} • ${m.tag}</span>
+        <h3 class="text-2xl font-extrabold text-navy mb-3">${m.icon} ${m.title}</h3>
+        <div class="text-sm text-navy/85 leading-relaxed mb-5">${m.content}</div>
+        <div class="p-4 rounded-2xl bg-cream border border-skysoft/60 mb-6">
+          <p class="text-[11px] font-extrabold text-energy uppercase mb-1">Cek Cepat</p>
+          <p class="text-xs font-bold text-navy mb-2">${m.miniQ}</p>
+          <div class="flex flex-wrap gap-2">
+            ${m.miniOpts.map((o, i) => `<button onclick="window._checkMini(${i === m.miniAns})" class="px-3.5 py-1.5 rounded-xl bg-white border border-skysoft hover:bg-energy hover:text-white text-xs font-bold transition">${o}</button>`).join('')}
+          </div>
+        </div>
+        <div class="flex justify-between items-center pt-4 border-t border-skysoft/40">
+          <button onclick="closeModuleReader()" class="px-4 py-2 rounded-xl bg-cream text-navy font-bold text-xs">Tutup</button>
+          <button onclick="markModuleComplete(${id})" class="px-5 py-2 rounded-xl ${done ? 'bg-emerald-600' : 'bg-navy hover:bg-energy'} text-white font-bold text-xs transition">${done ? '✓ Selesai Dipelajari' : 'Tandai Selesai'}</button>
+        </div>`;
+      window._checkMini = (ok) => {
+        playSound(ok ? 'correct' : 'wrong');
+        showToast(ok ? 'Jawaban tepat!' : 'Coba baca ulang sedikit ya!', ok ? '✅' : '💡');
+      };
+      document.getElementById('module-reader').classList.remove('hidden');
+    }
+    function closeModuleReader() { document.getElementById('module-reader').classList.add('hidden'); }
+    function markModuleComplete(id) {
+      if (!state.completedModules.includes(id)) {
+        state.completedModules.push(id);
+        saveState();
+        playSound('correct');
+        showToast(`Modul ${id} selesai!`, '🎉');
+      }
+      renderModules();
+      openModuleReader(id);
+    }
+
+    function renderGlossary() {
+      const q = (document.getElementById('search-glossary')?.value || '').toLowerCase();
+      document.getElementById('glossary-grid').innerHTML = GLOSSARY
+        .filter(g => g.term.toLowerCase().includes(q) || g.def.toLowerCase().includes(q))
+        .map(g => `<div class="p-4 rounded-2xl bg-cream border border-skysoft/50"><h4 class="font-extrabold text-energy text-sm mb-1">${g.term}</h4><p class="text-xs text-navy/80">${g.def}</p></div>`).join('');
+    }
+
+    // Progress, Dashboard & Map
+    function updateProgressUI() {
+      const mod = state.completedModules.length;
+      const gam = Object.keys(state.gamesPlayed).length;
+      const quizDone = state.bestQuizScore !== null ? 1 : 0;
+      const totalPct = Math.round(((mod + gam + quizDone) / 16) * 100);
+
+      document.getElementById('header-progress-bar').style.width = totalPct + '%';
+      document.getElementById('header-progress-pct').textContent = totalPct + '%';
+      document.getElementById('dash-pct').textContent = totalPct + '%';
+      document.getElementById('dash-bar-total').style.width = totalPct + '%';
+      document.getElementById('dash-mod').textContent = mod;
+      document.getElementById('dash-bar-mod').style.width = (mod / 9 * 100) + '%';
+      document.getElementById('dash-game').textContent = gam;
+      document.getElementById('dash-bar-game').style.width = (gam / 6 * 100) + '%';
+      document.getElementById('dash-quiz').textContent = state.bestQuizScore !== null ? state.bestQuizScore : '-';
+      document.getElementById('dash-quiz-desc').textContent = state.bestQuizScore !== null ? 'Skor terbaik tersimpan' : 'Belum dikerjakan';
+
+      // Learning Map Nodes
+      document.getElementById('learning-map-grid').innerHTML = MODULES.map(m => {
+        const done = state.completedModules.includes(m.id);
+        return `<button onclick="navigate('materi'); openModuleReader(${m.id})" class="p-3 rounded-2xl border text-center transition card-hover ${done ? 'bg-emerald-50 border-emerald-400' : 'bg-cream border-skysoft/60'}">
+          <div class="text-xl mb-1">${m.icon}</div>
+          <p class="text-[10px] font-extrabold text-navy">M${m.id}</p>
+          <p class="text-[9px] font-bold ${done ? 'text-emerald-700' : 'text-navy/50'}">${done ? 'Selesai' : 'Belum'}</p>
+        </button>`;
+      }).join('');
+
+      // Badges
+      const badges = [
+        { name: 'Penjelajah Energi', icon: '🧭', desc: 'Selesaikan 3 Modul', unlocked: mod >= 3 },
+        { name: 'Ilmuwan Cilik', icon: '🔬', desc: 'Semua 9 Modul', unlocked: mod >= 9 },
+        { name: 'Pahlawan Hemat', icon: '🦸', desc: 'Mainkan 3 Game', unlocked: gam >= 3 },
+        { name: 'Juara Kuis', icon: '🏆', desc: 'Nilai Kuis ≥ 80', unlocked: (state.bestQuizScore || 0) >= 80 },
+        { name: 'Desainer Poster', icon: '🎨', desc: 'Selesaikan Game 6', unlocked: Boolean(state.gamesPlayed[6]) }
+      ];
+      document.getElementById('badges-grid').innerHTML = badges.map(b => `
+        <div class="p-4 rounded-2xl border text-center ${b.unlocked ? 'bg-solar/20 border-solar' : 'bg-cream/60 border-skysoft/40 opacity-50 grayscale'}">
+          <div class="text-3xl mb-1.5">${b.icon}</div>
+          <p class="text-xs font-extrabold text-navy">${b.name}</p>
+          <p class="text-[10px] text-navy/70">${b.desc}</p>
+        </div>`).join('');
+    }
+
+    // Profile & Notes
+    function saveProfile() {
+      const nameEl = document.getElementById('prof-name');
+      const classEl = document.getElementById('prof-class');
+      if (nameEl) state.profile.name = nameEl.value || 'Siswa Kelas IV';
+      if (classEl) state.profile.className = classEl.value || 'IPA • Sumber Energi';
+      const sidebarName = document.getElementById('sidebar-student-name');
+      const sidebarClass = document.getElementById('sidebar-student-class');
+      if (sidebarName) sidebarName.textContent = state.profile.name;
+      if (sidebarClass) sidebarClass.textContent = state.profile.className;
+      saveState();
+    }
+    function saveNotes() {
+      state.notes = document.getElementById('student-notes').value;
+      saveState();
+      const el = document.getElementById('notes-saved');
+      el.classList.remove('opacity-0');
+      setTimeout(() => el.classList.add('opacity-0'), 1100);
+    }
+
+    // ============ EKSPLORASI 3D ============
+    let threeInited = false, scene, camera, renderer, islandGroup, turbineBlades, ambLight, dirLight, isNight = false;
+    let renewableMeshes = [], nonRenewableMeshes = [];
+    const INFO_3D = {
+      matahari: { title: '☀️ Matahari', type: 'Dapat Diperbarui', badge: 'bg-emerald-100 text-emerald-800', desc: 'Sumber energi terbesar di bumi. Memberi cahaya dan panas alami serta listrik melalui panel surya.' },
+      angin: { title: '💨 Kincir Angin', type: 'Dapat Diperbarui', badge: 'bg-emerald-100 text-emerald-800', desc: 'Angin memutar baling-baling kincir untuk menghasilkan energi gerak atau listrik (PLTB).' },
+      air: { title: '💧 Aliran Air', type: 'Dapat Diperbarui', badge: 'bg-emerald-100 text-emerald-800', desc: 'Aliran air sungai memutar turbin pada Pembangkit Listrik Tenaga Air (PLTA).' },
+      rumah: { title: '🏠 Rumah Panel Surya', type: 'Pemanfaatan Energi', badge: 'bg-skysoft/50 text-navy', desc: 'Atap rumah dilengkapi panel surya untuk mengubah cahaya matahari menjadi listrik bagi lampu.' },
+      batubara: { title: '🪨 Batu Bara & Minyak Bumi', type: 'Tidak Dapat Diperbarui', badge: 'bg-rose-100 text-rose-800', desc: 'Sumber energi dari dalam bumi yang jumlahnya terbatas dan wajib dihemat.' }
+    };
+    function init3DOnce() {
+      if (threeInited) return;
+      threeInited = true;
+      const container = document.getElementById('threejs-container');
+      try {
+        if (typeof THREE === 'undefined') throw new Error('No Three.js');
+        scene = new THREE.Scene();
+        camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 100);
+        camera.position.set(0, 6.2, 12.5);
+        camera.lookAt(0, 0.5, 0);
+        renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setSize(container.clientWidth, container.clientHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        container.appendChild(renderer.domElement);
+
+        ambLight = new THREE.AmbientLight(0xffffff, 0.78);
+        dirLight = new THREE.DirectionalLight(0xfff6d5, 0.9);
+        dirLight.position.set(6, 10, 6);
+        scene.add(ambLight, dirLight);
+
+        islandGroup = new THREE.Group();
+        scene.add(islandGroup);
+        islandGroup.add(new THREE.Mesh(new THREE.CylinderGeometry(5.6, 5.0, 0.8, 32), new THREE.MeshLambertMaterial({ color: 0x6AA86D })));
+        const dirt = new THREE.Mesh(new THREE.CylinderGeometry(5.0, 4.2, 0.65, 32), new THREE.MeshLambertMaterial({ color: 0x8B735E }));
+        dirt.position.y = -0.72; islandGroup.add(dirt);
+
+        const river = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.1, 10.2), new THREE.MeshLambertMaterial({ color: 0x256A9A }));
+        river.position.set(0, 0.41, 0); islandGroup.add(river); renewableMeshes.push(river);
+
+        const sun = new THREE.Mesh(new THREE.SphereGeometry(0.9, 24, 24), new THREE.MeshBasicMaterial({ color: 0xE6BD62 }));
+        sun.position.set(3.6, 4.4, -2.4); islandGroup.add(sun); renewableMeshes.push(sun);
+
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.14, 3.1, 12), new THREE.MeshLambertMaterial({ color: 0xffffff }));
+        pole.position.set(-2.5, 1.95, -0.8); islandGroup.add(pole); renewableMeshes.push(pole);
+        turbineBlades = new THREE.Group(); turbineBlades.position.set(-2.5, 3.45, -0.62);
+        for (let i = 0; i < 3; i++) {
+          const b = new THREE.Mesh(new THREE.BoxGeometry(0.15, 1.45, 0.05), new THREE.MeshLambertMaterial({ color: 0xffffff }));
+          b.position.y = 0.72;
+          const p = new THREE.Group(); p.rotation.z = (i * Math.PI * 2) / 3; p.add(b); turbineBlades.add(p);
+        }
+        islandGroup.add(turbineBlades);
+
+        const house = new THREE.Mesh(new THREE.BoxGeometry(2.0, 1.25, 1.65), new THREE.MeshLambertMaterial({ color: 0xF7F6EF }));
+        house.position.set(2.3, 1.0, 0.8); islandGroup.add(house);
+        const roof = new THREE.Mesh(new THREE.ConeGeometry(1.7, 0.95, 4), new THREE.MeshLambertMaterial({ color: 0x8B735E }));
+        roof.position.set(2.3, 2.1, 0.8); roof.rotation.y = Math.PI / 4; islandGroup.add(roof);
+        const panel = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.08, 0.62), new THREE.MeshLambertMaterial({ color: 0x183A52 }));
+        panel.position.set(2.3, 2.15, 1.32); panel.rotation.x = 0.5; islandGroup.add(panel);
+
+        const coal = new THREE.Mesh(new THREE.DodecahedronGeometry(0.62), new THREE.MeshLambertMaterial({ color: 0x2d3748 }));
+        coal.position.set(-2.5, 0.85, 2.1); islandGroup.add(coal);
+        const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.88, 16), new THREE.MeshLambertMaterial({ color: 0x4a5568 }));
+        barrel.position.set(-1.5, 0.84, 2.2); islandGroup.add(barrel);
+        nonRenewableMeshes.push(coal, barrel);
+
+        [[3.6, -1.7], [-3.6, -1.9], [1.1, -3.0]].forEach(([x, z]) => {
+          const t = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.15, 0.78, 8), new THREE.MeshLambertMaterial({ color: 0x8B735E }));
+          t.position.set(x, 0.78, z);
+          const l = new THREE.Mesh(new THREE.SphereGeometry(0.52, 12, 12), new THREE.MeshLambertMaterial({ color: 0x2F6E42 }));
+          l.position.set(x, 1.4, z);
+          islandGroup.add(t, l);
+        });
+
+        let dragging = false, prevX = 0;
+        container.addEventListener('mousedown', e => { dragging = true; prevX = e.clientX; });
+        window.addEventListener('mouseup', () => dragging = false);
+        window.addEventListener('mousemove', e => {
+          if (!dragging) return;
+          islandGroup.rotation.y += (e.clientX - prevX) * 0.01; prevX = e.clientX;
+        });
+
+        (function animate() {
+          requestAnimationFrame(animate);
+          if (turbineBlades) turbineBlades.rotation.z -= 0.03;
+          if (!dragging) islandGroup.rotation.y += 0.002;
+          renderer.render(scene, camera);
+        })();
+        window.addEventListener('resize', () => {
+          if (!container.clientWidth) return;
+          camera.aspect = container.clientWidth / container.clientHeight;
+          camera.updateProjectionMatrix();
+          renderer.setSize(container.clientWidth, container.clientHeight);
+        });
+      } catch (e) {
+        container.classList.add('hidden');
+        document.getElementById('threejs-fallback').classList.remove('hidden');
+      }
+    }
+    function inspect3D(key) {
+      playSound('click');
+      const d = INFO_3D[key];
+      document.getElementById('info3d-panel').innerHTML = `
+        <span class="inline-block px-3 py-1 rounded-full ${d.badge} font-extrabold text-xs mb-3">${d.type}</span>
+        <h3 class="text-xl font-extrabold text-navy mb-2">${d.title}</h3>
+        <p class="text-sm text-navy/80 leading-relaxed">${d.desc}</p>`;
+    }
+    function set3DMode(mode) {
+      playSound('click');
+      ['all', 'renewable', 'nonrenewable'].forEach(m => {
+        document.getElementById('mode3d-' + m).className = m === mode ? 'px-3 py-1.5 rounded-xl text-xs font-bold bg-navy text-white' : 'px-3 py-1.5 rounded-xl text-xs font-bold bg-white border border-skysoft text-navy';
+      });
+      renewableMeshes.forEach(mesh => mesh.visible = mode !== 'nonrenewable');
+      nonRenewableMeshes.forEach(mesh => mesh.visible = mode !== 'renewable');
+    }
+    function toggleDayNight() {
+      isNight = !isNight;
+      const vp = document.getElementById('viewport-bg');
+      const btn = document.getElementById('daynight-btn');
+      if (isNight) {
+        vp.className = 'lg:col-span-8 rounded-3xl overflow-hidden border border-skysoft/70 shadow-lg bg-gradient-to-b from-[#0D1E2D] to-[#183A52] relative';
+        btn.textContent = '☀️ Mode Siang';
+        if (ambLight) ambLight.intensity = 0.25;
+        if (dirLight) dirLight.intensity = 0.2;
+      } else {
+        vp.className = 'lg:col-span-8 rounded-3xl overflow-hidden border border-skysoft/70 shadow-lg bg-gradient-to-b from-[#69B1D8] to-[#DCEFF7] relative';
+        btn.textContent = '🌙 Mode Malam';
+        if (ambLight) ambLight.intensity = 0.78;
+        if (dirLight) dirLight.intensity = 0.9;
+      }
+    }
+    function zoom3D(f) { if (camera) camera.position.z = Math.max(7, Math.min(19, camera.position.z * f)); }
+    function resetCamera3D() { if (camera && islandGroup) { camera.position.set(0, 6.2, 12.5); islandGroup.rotation.y = 0; } }
+
+    // ============ 6 GAMES ============
+    const GAMES_META = [
+      { id: 1, icon: '⚡', title: 'Energy Source Challenge', desc: 'Cocokkan sumber energi dengan manfaatnya.' },
+      { id: 2, icon: '🗺️', title: 'Misi Penjelajahan Energi', desc: 'Jelajahi 5 lokasi sumber energi di sekolah & rumah.' },
+      { id: 3, icon: '♻️', title: 'Energy Classification Game', desc: 'Kelompokkan energi terbarukan & tidak terbarukan.' },
+      { id: 4, icon: '💡', title: 'Mana yang Lebih Hemat?', desc: 'Pilih tindakan hemat energi paling tepat.' },
+      { id: 5, icon: '🕵️', title: 'Detektif Energi di Sekolah', desc: 'Periksa objek penggunaan energi di kelas.' },
+      { id: 6, icon: '🎨', title: 'Misi Poster Hemat Energi', desc: 'Buat & cetak poster ajakan hemat energi.' }
+    ];
+    function renderGamesMenu() {
+      document.getElementById('games-grid').innerHTML = GAMES_META.map(g => {
+        const s = state.gamesPlayed[g.id];
+        return `<div class="bg-white rounded-3xl p-5 border ${s !== undefined ? 'border-emerald-400' : 'border-skysoft/50'} shadow-sm card-hover flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-3"><span class="text-3xl">${g.icon}</span>${s !== undefined ? `<span class="text-[10px] font-extrabold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800">Skor: ${s}</span>` : ''}</div>
+            <p class="text-[10px] font-extrabold text-energy uppercase">Game ${g.id}</p>
+            <h3 class="font-extrabold text-base text-navy mt-0.5 mb-1">${g.title}</h3>
+            <p class="text-xs text-navy/70">${g.desc}</p>
+          </div>
+          <button onclick="openGame(${g.id})" class="mt-4 w-full py-2 rounded-xl bg-navy hover:bg-energy text-white font-bold text-xs transition">Mainkan →</button>
+        </div>`;
+      }).join('');
+    }
+    function backToGameMenu() {
+      playSound('click');
+      document.getElementById('game-play-view').classList.add('hidden');
+      document.getElementById('game-menu-view').classList.remove('hidden');
+      renderGamesMenu();
+    }
+    function finishGame(id, score) {
+      state.gamesPlayed[id] = Math.max(state.gamesPlayed[id] || 0, score);
+      saveState(); playSound('correct'); launchConfetti();
+      showToast(`Game ${id} selesai! Skor: ${score}`, '🏆');
+    }
+    function openGame(id) {
+      playSound('click');
+      document.getElementById('game-menu-view').classList.add('hidden');
+      document.getElementById('game-play-view').classList.remove('hidden');
+      const st = document.getElementById('game-stage');
+      if (id === 1) renderGame1(st);
+      if (id === 2) renderGame2(st);
+      if (id === 3) renderGame3(st);
+      if (id === 4) renderGame4(st);
+      if (id === 5) renderGame5(st);
+      if (id === 6) renderGame6(st);
+    }
+    function renderGame1(stage) {
+      const items = [
+        { q: 'Cahaya & panas alami serta mengeringkan pakaian.', a: 'Matahari', opts: ['Matahari', 'Batu Bara', 'Angin'] },
+        { q: 'Menggerakkan kincir untuk PLTB.', a: 'Angin', opts: ['Minyak Bumi', 'Angin', 'Air'] },
+        { q: 'Memutar turbin pada PLTA.', a: 'Air', opts: ['Batu Bara', 'Air', 'Matahari'] },
+        { q: 'Batuan hitam bahan bakar PLTU.', a: 'Batu Bara', opts: ['Batu Bara', 'Angin', 'Air'] },
+        { q: 'Diolah menjadi bensin & solar.', a: 'Minyak Bumi', opts: ['Matahari', 'Minyak Bumi', 'Angin'] }
+      ];
+      let idx = 0, score = 0;
+      function draw() {
+        if (idx >= items.length) { finishGame(1, score); stage.innerHTML = `<div class="text-center py-6"><div class="text-5xl mb-2">🏆</div><h3 class="text-2xl font-extrabold text-navy">Skor: ${score}/100</h3><button onclick="renderGame1(document.getElementById('game-stage'))" class="mt-4 px-6 py-2.5 rounded-xl bg-energy text-white font-bold text-xs">Main Lagi</button></div>`; return; }
+        const it = items[idx];
+        stage.innerHTML = `<p class="text-xs font-extrabold text-energy uppercase">Game 1 • ${idx + 1}/5 • Skor: ${score}</p><h3 class="text-xl font-extrabold text-navy mt-2 mb-5">${it.q}</h3><div class="grid sm:grid-cols-3 gap-3">${it.opts.map(o => `<button onclick="window._g1('${o}')" class="p-4 rounded-2xl bg-cream hover:bg-navy hover:text-white border border-skysoft font-bold text-sm transition">${o}</button>`).join('')}</div>`;
+      }
+      window._g1 = (c) => { if (c === items[idx].a) { score += 20; playSound('correct'); showToast('Benar!', '✅'); } else { playSound('wrong'); showToast('Benar: ' + items[idx].a, '💡'); } idx++; draw(); };
+      draw();
+    }
+    function renderGame2(stage) {
+      const locs = [
+        { n: 'Halaman Sekolah', i: '☀️', d: 'Sinar matahari memberi penerangan alami.' },
+        { n: 'Sungai', i: '💧', d: 'Aliran air dapat menggerakkan turbin PLTA.' },
+        { n: 'Bukit Kincir', i: '💨', d: 'Angin memutar kincir menghasilkan listrik.' },
+        { n: 'Tambang Edukasi', i: '🪨', d: 'Batu bara & minyak bumi terbatas jumlahnya.' },
+        { n: 'Ruang Kelas', i: '💡', d: 'Matikan lampu & kipas jika tidak dipakai.' }
+      ];
+      let v = new Set();
+      function draw() {
+        stage.innerHTML = `<p class="text-xs font-extrabold text-energy uppercase mb-1">Game 2 • Jelajahi ${v.size}/5 Lokasi</p><h3 class="text-lg font-extrabold text-navy mb-4">Klik semua lokasi untuk menyelesaikan misi!</h3><div class="grid sm:grid-cols-5 gap-3 mb-4">${locs.map((l, i) => `<button onclick="window._g2(${i})" class="p-4 rounded-2xl border text-center ${v.has(i) ? 'bg-emerald-50 border-emerald-400' : 'bg-cream border-skysoft'}"><div class="text-2xl mb-1">${l.i}</div><p class="text-[11px] font-bold text-navy">${l.n}</p></button>`).join('')}</div><div id="g2-m" class="p-4 rounded-2xl bg-skysoft/25 text-xs sm:text-sm text-navy">Pilih lokasi pertama.</div>`;
+      }
+      window._g2 = (i) => { playSound('click'); v.add(i); draw(); document.getElementById('g2-m').innerHTML = `<strong>${locs[i].i} ${locs[i].n}:</strong> ${locs[i].d}`; if (v.size === 5) finishGame(2, 100); };
+      draw();
+    }
+    function renderGame3(stage) {
+      const items = [{ n: 'Matahari', t: 'R' }, { n: 'Batu Bara', t: 'N' }, { n: 'Air', t: 'R' }, { n: 'Minyak Bumi', t: 'N' }, { n: 'Angin', t: 'R' }];
+      let idx = 0, score = 0;
+      function draw() {
+        if (idx >= items.length) { finishGame(3, score); stage.innerHTML = `<div class="text-center py-6"><div class="text-5xl mb-2">♻️</div><h3 class="text-2xl font-extrabold text-navy">Skor: ${score}/100</h3><button onclick="renderGame3(document.getElementById('game-stage'))" class="mt-4 px-6 py-2.5 rounded-xl bg-energy text-white font-bold text-xs">Main Lagi</button></div>`; return; }
+        stage.innerHTML = `<p class="text-xs font-extrabold text-energy uppercase">Game 3 • ${idx + 1}/5 • Skor: ${score}</p><div class="my-5 p-6 rounded-2xl bg-cream border border-skysoft text-center"><p class="text-xs font-bold text-navy/60">Kelompokkan:</p><p class="text-3xl font-extrabold text-navy mt-1">${items[idx].n}</p></div><div class="grid sm:grid-cols-2 gap-3"><button onclick="window._g3('R')" class="p-4 rounded-2xl bg-emerald-100 hover:bg-emerald-500 hover:text-white font-extrabold text-sm transition">♻️ Dapat Diperbarui</button><button onclick="window._g3('N')" class="p-4 rounded-2xl bg-rose-100 hover:bg-rose-500 hover:text-white font-extrabold text-sm transition">🛢️ Tidak Dapat Diperbarui</button></div>`;
+      }
+      window._g3 = (t) => { if (t === items[idx].t) { score += 20; playSound('correct'); showToast('Tepat!', '✅'); } else { playSound('wrong'); showToast('Kurang tepat!', '💡'); } idx++; draw(); };
+      draw();
+    }
+    function renderGame4(stage) {
+      const sc = [
+        { q: 'Siang hari ruang kelas sudah terang.', a: 'Matikan lampu & buka jendela', b: 'Nyalakan semua lampu', c: 'a' },
+        { q: 'Baterai HP sudah penuh 100%.', a: 'Biarkan charger menancap', b: 'Cabut charger', c: 'b' },
+        { q: 'Semua siswa istirahat di luar kelas.', a: 'Matikan kipas angin', b: 'Biarkan kipas menyala', c: 'a' },
+        { q: 'Selesai mencuci tangan.', a: 'Biarkan air mengalir', b: 'Tutup keran rapat', c: 'b' }
+      ];
+      let idx = 0, score = 0;
+      function draw() {
+        if (idx >= sc.length) { finishGame(4, score); stage.innerHTML = `<div class="text-center py-6"><div class="text-5xl mb-2">💡</div><h3 class="text-2xl font-extrabold text-navy">Skor: ${score}/100</h3><button onclick="renderGame4(document.getElementById('game-stage'))" class="mt-4 px-6 py-2.5 rounded-xl bg-energy text-white font-bold text-xs">Main Lagi</button></div>`; return; }
+        const s = sc[idx];
+        stage.innerHTML = `<p class="text-xs font-extrabold text-energy uppercase">Game 4 • ${idx + 1}/4 • Skor: ${score}</p><h3 class="text-lg font-extrabold text-navy mt-2 mb-4">${s.q}</h3><div class="grid sm:grid-cols-2 gap-3"><button onclick="window._g4('a')" class="p-4 rounded-2xl bg-cream hover:bg-navy hover:text-white border border-skysoft font-bold text-sm text-left transition">${s.a}</button><button onclick="window._g4('b')" class="p-4 rounded-2xl bg-cream hover:bg-navy hover:text-white border border-skysoft font-bold text-sm text-left transition">${s.b}</button></div>`;
+      }
+      window._g4 = (p) => { if (p === sc[idx].c) { score += 25; playSound('correct'); showToast('Bijak sekali!', '🌟'); } else { playSound('wrong'); showToast('Pilih yang lebih hemat ya!', '💡'); } idx++; draw(); };
+      draw();
+    }
+    function renderGame5(stage) {
+      const objs = [
+        { n: 'Lampu Kelas', i: '💡', s: 'Listrik', t: 'Matikan saat siang hari terang.' },
+        { n: 'Kipas Angin', i: '🌀', s: 'Listrik', t: 'Matikan saat kelas kosong.' },
+        { n: 'Keran Air', i: '🚰', s: 'Air', t: 'Tutup rapat setelah dipakai.' },
+        { n: 'Jendela', i: '🪟', s: 'Cahaya Matahari', t: 'Buka agar ruangan terang alami.' },
+        { n: 'Sinar Matahari', i: '☀️', s: 'Matahari', t: 'Gunakan untuk penerangan alami.' }
+      ];
+      let f = new Set();
+      function draw() {
+        stage.innerHTML = `<p class="text-xs font-extrabold text-energy uppercase mb-1">Game 5 • Diperiksa: ${f.size}/5</p><h3 class="text-lg font-extrabold text-navy mb-4">Inspeksi objek energi di sekolah!</h3><div class="grid sm:grid-cols-5 gap-3 mb-4">${objs.map((o, i) => `<button onclick="window._g5(${i})" class="p-4 rounded-2xl border text-center ${f.has(i) ? 'bg-emerald-50 border-emerald-400' : 'bg-cream border-skysoft'}"><div class="text-2xl mb-1">${o.i}</div><p class="text-[11px] font-bold text-navy">${o.n}</p></button>`).join('')}</div><div id="g5-r" class="p-4 rounded-2xl bg-skysoft/25 text-xs sm:text-sm text-navy">Klik objek untuk melihat laporan detektif.</div>`;
+      }
+      window._g5 = (i) => { playSound('click'); f.add(i); draw(); const o = objs[i]; document.getElementById('g5-r').innerHTML = `<strong>${o.i} ${o.n}</strong> • Sumber: <strong>${o.s}</strong><br>Saran hemat: ${o.t}`; if (f.size === 5) finishGame(5, 100); };
+      draw();
+    }
+    function renderGame6(stage) {
+      stage.innerHTML = `<div class="grid lg:grid-cols-2 gap-6 items-start">
+        <div class="space-y-4">
+          <p class="text-xs font-extrabold text-energy uppercase">Game 6 • Studio Poster Digital</p>
+          <h3 class="text-xl font-extrabold text-navy">Rancang Poster Hemat Energimu!</h3>
+          <div><label class="text-xs font-bold text-navy">Judul Slogan</label><input id="p-title" oninput="window._up()" value="AYO, HEMAT ENERGI!" class="w-full mt-1 rounded-xl border border-skysoft p-3 text-sm" /></div>
+          <div><label class="text-xs font-bold text-navy">Pesan Ajakan</label><textarea id="p-msg" oninput="window._up()" rows="2" class="w-full mt-1 rounded-xl border border-skysoft p-3 text-sm">Matikan lampu di siang hari dan gunakan air secukupnya!</textarea></div>
+          <div class="flex gap-2">
+            <button onclick="window._bg('from-[#F7F6EF] to-[#A9D5E8]')" class="w-8 h-8 rounded-lg bg-skysoft border-2 border-navy"></button>
+            <button onclick="window._bg('from-[#FEF3C7] to-[#E6BD62]')" class="w-8 h-8 rounded-lg bg-solar border-2 border-navy"></button>
+            <button onclick="window._bg('from-[#D1FAE5] to-[#6EE7B7]')" class="w-8 h-8 rounded-lg bg-emerald-300 border-2 border-navy"></button>
+          </div>
+          <div class="flex gap-2 pt-2">
+            <button onclick="finishGame(6, 100)" class="flex-1 py-2.5 rounded-xl bg-energy text-white font-bold text-xs">Simpan & Selesaikan</button>
+            <button onclick="window.print()" class="px-4 py-2.5 rounded-xl bg-navy text-white font-bold text-xs">🖨️ Cetak</button>
+          </div>
+        </div>
+        <div class="rounded-3xl p-8 bg-gradient-to-br from-[#F7F6EF] to-[#A9D5E8] border-4 border-navy text-center shadow-xl min-h-[280px] flex flex-col justify-between" id="poster-prev">
+          <div class="text-3xl">☀️ 💨 💧 💡</div>
+          <div class="my-5"><h4 id="p-t" class="text-2xl sm:text-3xl font-extrabold text-navy">AYO, HEMAT ENERGI!</h4><p id="p-m" class="text-sm font-semibold text-navy/85 mt-2">Matikan lampu di siang hari dan gunakan air secukupnya!</p></div>
+          <p class="text-[10px] font-extrabold uppercase tracking-wider text-energy">Kampanye Peduli Energi • IPA Kelas IV SD</p>
+        </div>
+      </div>`;
+      window._up = () => { document.getElementById('p-t').textContent = document.getElementById('p-title').value; document.getElementById('p-m').textContent = document.getElementById('p-msg').value; };
+      window._bg = (cls) => { document.getElementById('poster-prev').className = `rounded-3xl p-8 bg-gradient-to-br ${cls} border-4 border-navy text-center shadow-xl min-h-[280px] flex flex-col justify-between`; };
+    }
+
+    // ============ KUIS 20 SOAL & 5 URAIAN ============
+    const QUIZ_DATA = [
+      { cat: 'Mengenal Sumber Energi', q: 'Sumber energi terbesar bagi kehidupan di bumi adalah...', opts: ['Matahari', 'Lampu', 'Baterai', 'Batu bara'], ans: 0, exp: 'Matahari memancarkan cahaya dan panas terbesar di bumi.' },
+      { cat: 'Mengenal Sumber Energi', q: 'Segala sesuatu yang dapat menghasilkan energi disebut...', opts: ['Alat listrik', 'Sumber energi', 'Benda padat', 'Usaha'], ans: 1, exp: 'Sumber energi adalah segala sesuatu yang menghasilkan energi.' },
+      { cat: 'Mengenal Sumber Energi', q: 'Batu bara dan minyak bumi berasal dari...', opts: ['Dalam bumi', 'Luar angkasa', 'Awan', 'Udara'], ans: 0, exp: 'Keduanya terbentuk dari fosil di dalam bumi.' },
+      { cat: 'Mengenal Sumber Energi', q: 'Manusia membutuhkan energi terutama untuk...', opts: ['Diam saja', 'Beraktivitas dan bekerja', 'Tidur terus', 'Menonton TV'], ans: 1, exp: 'Energi membuat tubuh mampu melakukan aktivitas.' },
+      { cat: 'Mengenal Sumber Energi', q: 'Benar atau Salah: Angin adalah salah satu sumber energi alam.', opts: ['Benar', 'Salah'], ans: 0, exp: 'Benar! Angin menggerakkan kincir dan perahu layar.' },
+      { cat: 'Manfaat Sumber Energi', q: 'Manfaat sinar matahari pada siang hari di kelas adalah...', opts: ['Penerangan alami', 'Menyalakan kipas', 'Membuat hujan', 'Pendingin'], ans: 0, exp: 'Cahaya matahari menerangi kelas secara alami.' },
+      { cat: 'Manfaat Sumber Energi', q: 'Energi listrik di rumah digunakan untuk menyalakan...', opts: ['Lampu dan kipas angin', 'Pohon', 'Batu', 'Buku'], ans: 0, exp: 'Lampu dan kipas memakai listrik.' },
+      { cat: 'Manfaat Sumber Energi', q: 'Minyak bumi diolah menjadi bahan bakar kendaraan seperti...', opts: ['Air putih', 'Bensin dan solar', 'Minyak goreng', 'Pasir'], ans: 1, exp: 'Bensin dan solar berasal dari minyak bumi.' },
+      { cat: 'Manfaat Sumber Energi', q: 'Aliran air sungai deras dimanfaatkan pada...', opts: ['PLTA', 'PLTU', 'Panel surya', 'Kompor gas'], ans: 0, exp: 'PLTA adalah Pembangkit Listrik Tenaga Air.' },
+      { cat: 'Manfaat Sumber Energi', q: 'Alat pengubah cahaya matahari menjadi listrik disebut...', opts: ['Kincir angin', 'Panel surya', 'Turbin air', 'Baterai'], ans: 1, exp: 'Panel surya mengubah cahaya matahari jadi listrik.' },
+      { cat: 'Pengelompokan Energi', q: 'Yang termasuk energi DAPAT diperbarui adalah...', opts: ['Batu bara', 'Minyak bumi', 'Matahari', 'Gas alam'], ans: 2, exp: 'Matahari selalu tersedia kembali secara alami.' },
+      { cat: 'Pengelompokan Energi', q: 'Yang termasuk energi TIDAK dapat diperbarui adalah...', opts: ['Air', 'Angin', 'Matahari', 'Batu bara'], ans: 3, exp: 'Batu bara jumlahnya terbatas di alam.' },
+      { cat: 'Pengelompokan Energi', q: 'Kelompok energi terbarukan yang tepat adalah...', opts: ['Matahari, air, angin', 'Batu bara, air, minyak', 'Minyak, batu bara, matahari', 'Bensin, solar, angin'], ans: 0, exp: 'Matahari, air, dan angin adalah energi terbarukan.' },
+      { cat: 'Pengelompokan Energi', q: 'Benar atau Salah: Minyak bumi dapat cepat tersedia kembali dalam sehari.', opts: ['Benar', 'Salah'], ans: 1, exp: 'Salah! Minyak bumi butuh jutaan tahun.' },
+      { cat: 'Pengelompokan Energi', q: 'Mengapa batu bara harus dihemat?', opts: ['Jumlahnya terbatas', 'Rasanya pahit', 'Berwarna putih', 'Mudah dibuat'], ans: 0, exp: 'Batu bara adalah energi terbatas yang bisa habis.' },
+      { cat: 'Hemat Energi', q: 'Tindakan hemat energi di kelas siang hari adalah...', opts: ['Menyalakan semua lampu', 'Mematikan lampu & buka jendela', 'Menutup tirai', 'Menyalakan AC'], ans: 1, exp: 'Manfaatkan cahaya matahari.' },
+      { cat: 'Hemat Energi', q: 'Setelah baterai HP penuh, kita sebaiknya...', opts: ['Mencabut charger', 'Membiarkannya terpasang', 'Menyalakan lampu', 'Menyiram air'], ans: 0, exp: 'Mencabut charger menghemat listrik.' },
+      { cat: 'Hemat Energi', q: 'Penggunaan bahan bakar berlebihan menyebabkan...', opts: ['Udara bersih', 'Pencemaran udara', 'Air melimpah', 'Lampu awet'], ans: 1, exp: 'Asap pembakaran mencemari udara.' },
+      { cat: 'Hemat Energi', q: 'Saat keluar kelas untuk istirahat, kipas angin sebaiknya...', opts: ['Dibiarkan menyala', 'Dimatikan', 'Ditambah kecepatannya', 'Ditutup kain'], ans: 1, exp: 'Matikan kipas saat tidak digunakan.' },
+      { cat: 'Hemat Energi', q: 'Benar atau Salah: Menggunakan air secukupnya adalah bagian dari hemat energi.', opts: ['Benar', 'Salah'], ans: 0, exp: 'Benar! Menghemat air menjaga sumber daya.' }
+    ];
+    const ESSAY_DATA = [
+      { q: '1. Sebutkan lima sumber energi yang ada di lingkungan sekitar kita!', key: 'Matahari, air, angin, batu bara, dan minyak bumi. (Skor maks: 20)' },
+      { q: '2. Kelompokkan matahari, air, angin, batu bara, dan minyak bumi ke dalam energi dapat diperbarui dan tidak dapat diperbarui!', key: 'Dapat diperbarui: matahari, air, angin. Tidak dapat diperbarui: batu bara dan minyak bumi. (Skor maks: 20)' },
+      { q: '3. Mengapa penggunaan energi secara berlebihan dapat menjadi masalah?', key: 'Sumber energi tertentu cepat habis dan dapat menimbulkan pencemaran. (Skor maks: 20)' },
+      { q: '4. Sebutkan tiga cara menghemat energi dalam kehidupan sehari-hari!', key: 'Mematikan lampu saat tidak dipakai, mencabut charger, menggunakan air secukupnya. (Skor maks: 20)' },
+      { q: '5. Di sekolah masih banyak lampu menyala siang hari meski terang. Tuliskan tiga solusinya!', key: 'Matikan lampu siang hari, buka jendela agar cahaya masuk, buat poster hemat energi. (Skor maks: 20)' }
+    ];
+    let qIdx = 0, qScore = 0, qTimerInt = null, qSeconds = 600;
+    function switchQuizTab(t) {
+      playSound('click');
+      document.getElementById('quiz-panel-objektif').classList.toggle('hidden', t !== 'objektif');
+      document.getElementById('quiz-panel-uraian').classList.toggle('hidden', t !== 'uraian');
+      document.getElementById('qtab-objektif').className = t === 'objektif' ? 'px-4 py-2 rounded-xl text-xs font-bold bg-navy text-white transition' : 'px-4 py-2 rounded-xl text-xs font-bold text-navy hover:bg-cream transition';
+      document.getElementById('qtab-uraian').className = t === 'uraian' ? 'px-4 py-2 rounded-xl text-xs font-bold bg-navy text-white transition' : 'px-4 py-2 rounded-xl text-xs font-bold text-navy hover:bg-cream transition';
+    }
+    function startQuiz() {
+      playSound('click'); qIdx = 0; qScore = 0; clearInterval(qTimerInt);
+      document.getElementById('quiz-start-screen').classList.add('hidden');
+      document.getElementById('quiz-result-screen').classList.add('hidden');
+      document.getElementById('quiz-play-screen').classList.remove('hidden');
+      const timerEl = document.getElementById('quiz-timer-display');
+      if (document.getElementById('quiz-timer-opt').checked) {
+        qSeconds = 600; timerEl.classList.remove('hidden');
+        qTimerInt = setInterval(() => {
+          qSeconds--;
+          timerEl.textContent = `⏱ ${String(Math.floor(qSeconds / 60)).padStart(2, '0')}:${String(qSeconds % 60).padStart(2, '0')}`;
+          if (qSeconds <= 0) finishQuiz();
+        }, 1000);
+      } else timerEl.classList.add('hidden');
+      renderQuizQuestion();
+    }
+    function renderQuizQuestion() {
+      const q = QUIZ_DATA[qIdx];
+      document.getElementById('quiz-category').textContent = q.cat;
+      document.getElementById('quiz-num').textContent = qIdx + 1;
+      document.getElementById('quiz-progress-bar').style.width = ((qIdx + 1) / 20 * 100) + '%';
+      document.getElementById('quiz-question').textContent = q.q;
+      document.getElementById('quiz-explanation').classList.add('hidden');
+      document.getElementById('quiz-next-btn').classList.add('hidden');
+      document.getElementById('quiz-options').innerHTML = q.opts.map((o, i) => `<button onclick="selectQuizOption(${i})" class="quiz-opt-btn text-left p-4 rounded-2xl border border-skysoft bg-cream hover:bg-skysoft/30 font-bold text-sm text-navy transition">${o}</button>`).join('');
+    }
+    function selectQuizOption(i) {
+      const q = QUIZ_DATA[qIdx];
+      const btns = document.querySelectorAll('.quiz-opt-btn');
+      btns.forEach(b => b.disabled = true);
+      if (i === q.ans) { qScore += 5; btns[i].classList.add('bg-emerald-100', 'border-emerald-500'); playSound('correct'); }
+      else { btns[i].classList.add('bg-rose-100', 'border-rose-500'); btns[q.ans].classList.add('bg-emerald-100', 'border-emerald-500'); playSound('wrong'); }
+      const exp = document.getElementById('quiz-explanation');
+      exp.innerHTML = `<strong>Pembahasan:</strong> ${q.exp}`; exp.classList.remove('hidden');
+      document.getElementById('quiz-next-btn').classList.remove('hidden');
+    }
+    function nextQuizQuestion() { qIdx++; if (qIdx >= 20) finishQuiz(); else renderQuizQuestion(); }
+    function finishQuiz() {
+      clearInterval(qTimerInt);
+      document.getElementById('quiz-play-screen').classList.add('hidden');
+      document.getElementById('quiz-result-screen').classList.remove('hidden');
+      document.getElementById('quiz-final-score').textContent = qScore;
+      document.getElementById('quiz-final-msg').textContent = qScore >= 80 ? 'Luar biasa! Badge Juara Kuis terbuka!' : 'Bagus! Ulangi lagi untuk skor lebih tinggi.';
+      state.bestQuizScore = Math.max(state.bestQuizScore || 0, qScore);
+      saveState(); launchConfetti();
+    }
+    function renderEssays() {
+      document.getElementById('essay-container').innerHTML = ESSAY_DATA.map((e, i) => `
+        <div class="bg-white rounded-3xl p-5 border border-skysoft/50 shadow-sm">
+          <p class="font-extrabold text-navy text-sm mb-2">${e.q}</p>
+          <textarea rows="2" placeholder="Tulis jawabanmu..." class="w-full rounded-xl border border-skysoft/70 bg-cream/60 p-3 text-xs mb-2"></textarea>
+          <button onclick="document.getElementById('ekey-${i}').classList.toggle('hidden')" class="text-xs font-extrabold text-energy hover:underline">Lihat Kunci & Rubrik</button>
+          <div id="ekey-${i}" class="hidden mt-2 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900"><strong>Kunci:</strong> ${e.key}</div>
+        </div>`).join('');
+    }
+
+    // LKPD & Refleksi
+    const REFLECTION_ITEMS = [
+      'Saya dapat menyebutkan berbagai sumber energi di sekitar saya.',
+      'Saya dapat membedakan energi dapat diperbarui dan tidak dapat diperbarui.',
+      'Saya dapat menjelaskan manfaat sumber energi bagi kehidupan.',
+      'Saya bekerja sama dengan baik dalam kegiatan kelompok.',
+      'Saya membiasakan mematikan lampu/kipas angin saat tidak dipakai.',
+      'Saya siap mengajak teman untuk menghemat energi di sekolah.'
+    ];
+    function renderLKPD() {
+      document.getElementById('lkpd-tbody').innerHTML = state.lkpd.map((r, i) => `
+        <tr>
+          <td class="p-3 font-bold text-navy">${r.obj}</td>
+          <td class="p-2"><input value="${r.source}" oninput="state.lkpd[${i}].source=this.value;saveState()" placeholder="Listrik / Air / dll" class="w-full rounded-xl border border-skysoft/60 px-3 py-2 text-xs bg-cream/50"/></td>
+          <td class="p-2"><input value="${r.benefit}" oninput="state.lkpd[${i}].benefit=this.value;saveState()" placeholder="Manfaat..." class="w-full rounded-xl border border-skysoft/60 px-3 py-2 text-xs bg-cream/50"/></td>
+          <td class="p-2"><input value="${r.advice}" oninput="state.lkpd[${i}].advice=this.value;saveState()" placeholder="Sudah hemat / saran..." class="w-full rounded-xl border border-skysoft/60 px-3 py-2 text-xs bg-cream/50"/></td>
+        </tr>`).join('');
+    }
+    function renderReflections() {
+      document.getElementById('reflection-list').innerHTML = REFLECTION_ITEMS.map((txt, i) => `
+        <label class="flex items-start gap-3 p-3.5 rounded-2xl bg-cream border border-skysoft/40 cursor-pointer hover:bg-skysoft/20 transition">
+          <input type="checkbox" ${state.reflections[i] ? 'checked' : ''} onchange="state.reflections[${i}]=this.checked;saveState();playSound('click')" class="mt-0.5 w-4 h-4 rounded text-energy" />
+          <span class="text-xs text-navy font-medium">${txt}</span>
+        </label>`).join('');
+    }
+
+    // Init
+    window.addEventListener('DOMContentLoaded', () => {
+      const nameEl = document.getElementById('prof-name');
+      const classEl = document.getElementById('prof-class');
+      if (nameEl) nameEl.value = state.profile.name;
+      if (classEl) classEl.value = state.profile.className;
+      const sidebarName = document.getElementById('sidebar-student-name');
+      const sidebarClass = document.getElementById('sidebar-student-class');
+      if (sidebarName) sidebarName.textContent = state.profile.name;
+      if (sidebarClass) sidebarClass.textContent = state.profile.className;
+      document.getElementById('student-notes').value = state.notes || '';
+      renderModules();
+      renderGlossary();
+      renderGamesMenu();
+      renderEssays();
+      renderLKPD();
+      renderReflections();
+      updateProgressUI();
+    });
+  </script>
+</body>
+</html>
